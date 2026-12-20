@@ -1,0 +1,46 @@
+name: Build Windows exe
+
+# Runs when you publish a Release on GitHub, or when you click "Run workflow".
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build the exe
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+          pyinstaller --onefile --windowed --name SatisfactoryXboxSaves satisfactory_xbox_saves.py
+
+      - name: Write checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash dist\SatisfactoryXboxSaves.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  SatisfactoryXboxSaves.exe" | Out-File -Encoding ascii dist\SHA256SUMS.txt
+
+      - name: Attach to the Release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/SatisfactoryXboxSaves.exe
+            dist/SHA256SUMS.txt
+
+      - name: Keep a copy for manual runs
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: SatisfactoryXboxSaves
+          path: dist/*
