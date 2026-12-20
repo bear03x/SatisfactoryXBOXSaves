@@ -76,6 +76,7 @@ class SatisfactorySaves(toga.App):
         self.save_btn.enabled = False
         self.calc_btn = button("Open Satisfactory Calculator", self.open_calculator,
                                margin_bottom=16)
+        self.picker_slot = toga.Box(style=Pack(direction=COLUMN))
         self.picker_box = toga.Box(style=Pack(direction=COLUMN), children=[
             label("Choose a save:", margin_bottom=4),
             self.picker, self.picked_info, self.save_btn, self.calc_btn,
@@ -91,7 +92,7 @@ class SatisfactorySaves(toga.App):
 
         main = toga.Box(style=Pack(direction=COLUMN, margin=16, background_color=BG), children=[
             title, intro, self.get_btn, self.code_slot, self.indicator, self.status,
-            self.picker_box, sign_out, label("Details:", color=MUTED, margin_bottom=4),
+            self.picker_slot, sign_out, label("Details:", color=MUTED, margin_bottom=4),
             self.log, footer,
         ])
         self.main_window = toga.MainWindow(title=self.formal_name)
@@ -150,6 +151,8 @@ class SatisfactorySaves(toga.App):
         self.log.value = ""
         self.saves = {}
         self.picker.items = []
+        if self.picker_box in self.picker_slot.children:
+            self.picker_slot.remove(self.picker_box)
         self.set_busy(True, "Signing in to Xbox...")
         try:
             data_dir = self.paths.data
@@ -170,14 +173,15 @@ class SatisfactorySaves(toga.App):
 
     def show_saves(self, saves):
         labels, seen = [], {}
-        one_session = len({s["session"] for s in saves}) == 1
         for s in saves:
-            text = savelib.short_label(s, strip_session=one_session)
+            text = savelib.short_label(s)
             seen[text] = seen.get(text, 0) + 1
             if seen[text] > 1:
                 text = "%s (%d)" % (text, seen[text])
             labels.append(text)
             self.saves[text] = s
+        if self.picker_box not in self.picker_slot.children:
+            self.picker_slot.add(self.picker_box)
         self.picker.items = labels
         self.picker.value = labels[0]
         self.picked(self.picker)

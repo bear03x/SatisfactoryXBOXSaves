@@ -80,7 +80,7 @@ def wrap(text, width):
     return "\n".join(lines)
 
 
-def short_label(save, strip_session=True, limit=22):
+def short_label(save, strip_session=True, limit=24):
     """Short picker text that fits on a phone, e.g. '20 Dec 18:36 - autosave_1'."""
     when = save["when"].astimezone()
     stamp = when.strftime("%d %b %H:%M") if when.year == datetime.datetime.now().year \
