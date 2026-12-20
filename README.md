@@ -34,6 +34,7 @@ in `satisfactory_xbox_saves.py`.
 - The Xbox download is done by [ardax12's xbox-cloud-save-downloader](https://github.com/ardax12/xbox-cloud-save-downloader) (MIT licence), which only reads from your own Xbox cloud storage. You sign in on Microsoft's own page. This app fetches that tool from its GitHub release and checks it against the checksum published with it. That check catches a corrupted download, but it can't vouch for the tool itself, so read its page if you want to be sure.
 - Your save headers contain your Xbox gamertag and account ID. Save readers you upload to will be able to see them.
 - Your Microsoft sign-in token is kept by the downloader on your PC only.
+- When you sign in, Microsoft's page may say you are signing in to "Minecraft for Android". That is expected: the downloader uses that public Microsoft app ID to sign in, so Microsoft's page names it. You sign in on Microsoft's own page and your password is never given to this app.
 
 ## Limits
 
