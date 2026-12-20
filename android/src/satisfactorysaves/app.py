@@ -23,7 +23,6 @@ LINE = 38           # characters per line: Android labels don't wrap, so text is
 SMALL_LINE = 46
 
 LINK_URL = "https://www.microsoft.com/link"
-CALCULATOR_URL = "https://satisfactory-calculator.com/en/interactive-map"
 LOG_LIMIT = 6000
 
 
@@ -74,12 +73,10 @@ class SatisfactorySaves(toga.App):
         self.picked_info = label("", color=MUTED, font_size=13, margin_bottom=8)
         self.save_btn = button("Save to Downloads", self.save_selected, margin_bottom=8)
         self.save_btn.enabled = False
-        self.calc_btn = button("Open Satisfactory Calculator", self.open_calculator,
-                               margin_bottom=16)
         self.picker_slot = toga.Box(style=Pack(direction=COLUMN))
         self.picker_box = toga.Box(style=Pack(direction=COLUMN), children=[
             label("Choose a save:", margin_bottom=4),
-            self.picker, self.picked_info, self.save_btn, self.calc_btn,
+            self.picker, self.picked_info, self.save_btn,
         ])
 
         sign_out = button("Sign out of Xbox on this phone", self.sign_out, margin_bottom=12)
@@ -209,9 +206,6 @@ class SatisfactorySaves(toga.App):
     async def copy_code(self, widget):
         android_io.copy_text("Xbox sign-in code", self.code)
         self.say("Code copied.")
-
-    async def open_calculator(self, widget):
-        android_io.open_url(CALCULATOR_URL)
 
     async def sign_out(self, widget):
         gone = xbox.sign_out(self.paths.data)
