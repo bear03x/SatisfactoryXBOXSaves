@@ -26,4 +26,6 @@ A [BeeWare](https://beeware.org) app (Python). `src/xbox_save_harvest` is
 (MIT licence, see the LICENSE file inside that folder), used as a library. The APK is built by
 `.github/workflows/build-android.yml`.
 
+When you sign in, Microsoft's page may say you are signing in to "Minecraft for Android". That is expected: the downloader uses that public Microsoft app ID to sign in, so Microsoft's page names it. You sign in on Microsoft's own page and your password is never given to this app.
+
 Not affiliated with Coffee Stain Studios, Microsoft or ardax12.
