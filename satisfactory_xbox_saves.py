@@ -26,7 +26,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 APP = "Satisfactory Xbox Save Exporter"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 DATA_DIR = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "share") / "SatisfactoryXboxSaves"
 TOOL_EXE = DATA_DIR / "xbox-save-harvest.exe"
 EXPORT_DIR = DATA_DIR / "downloads"
@@ -142,14 +142,13 @@ class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(APP)
-        self.geometry("820x560")
-        self.minsize(680, 460)
         self.saves = []
         self.busy = False
         style = ttk.Style(self)
         style.configure("Title.TLabel", font=("Segoe UI", 16, "bold"))
         style.configure("Small.TLabel", foreground="#555555")
-        style.configure("Treeview", rowheight=26)
+        k = max(1.0, self.winfo_fpixels("1i") / 96)  # grows sizes on high-resolution screens
+        style.configure("Treeview", rowheight=int(26 * k))
 
         box = ttk.Frame(self, padding=18)
         box.pack(fill="both", expand=True)
@@ -165,27 +164,35 @@ class App(tk.Tk):
         self.get_btn.pack(side="left")
         ttk.Button(row, text="Open a folder I already downloaded…", command=self.open_folder).pack(side="left", padx=10)
 
-        cols = ("saved", "name", "session", "hours", "size")
-        self.tree = ttk.Treeview(box, columns=cols, show="headings", selectmode="extended")
-        for c, text, w in (("saved", "Saved", 150), ("name", "Save name", 260), ("session", "Session", 150),
-                           ("hours", "Hours played", 90), ("size", "Size", 70)):
-            self.tree.heading(c, text=text)
-            self.tree.column(c, width=w, anchor="w")
-        self.tree.pack(fill="both", expand=True, pady=14)
-        self.tree.bind("<<TreeviewSelect>>", lambda e: self.refresh_buttons())
+        # The footer and button row are packed first, at the bottom, so the list
+        # only takes the space that is left and can never push them out of view.
+        foot = ttk.Label(box, style="Small.TLabel", cursor="hand2", wraplength=int(780 * k),
+                         text="Uses ardax12’s xbox-cloud-save-downloader (MIT). Not affiliated with Coffee Stain Studios or "
+                              "Microsoft. Nothing is uploaded by this app. Click for the downloader’s page.")
+        foot.pack(side="bottom", anchor="w", pady=(10, 0))
+        foot.bind("<Button-1>", lambda e: webbrowser.open(TOOL_PAGE))
 
         bottom = ttk.Frame(box)
-        bottom.pack(fill="x")
+        bottom.pack(side="bottom", fill="x")
         self.save_btn = ttk.Button(bottom, text="Save as .sav…", command=self.save_selected, state="disabled")
         self.save_btn.pack(side="left")
         self.status = ttk.Label(bottom, text="No saves loaded yet.")
         self.status.pack(side="left", padx=14)
 
-        foot = ttk.Label(box, style="Small.TLabel", cursor="hand2", wraplength=760,
-                         text="Uses ardax12’s xbox-cloud-save-downloader (MIT). Not affiliated with Coffee Stain Studios or "
-                              "Microsoft. Nothing is uploaded by this app. Click for the downloader’s page.")
-        foot.pack(anchor="w", pady=(10, 0))
-        foot.bind("<Button-1>", lambda e: webbrowser.open(TOOL_PAGE))
+        cols = ("saved", "name", "session", "hours", "size")
+        self.tree = ttk.Treeview(box, columns=cols, show="headings", selectmode="extended", height=6)
+        for c, text, w in (("saved", "Saved", 150), ("name", "Save name", 250), ("session", "Session", 140),
+                           ("hours", "Hours played", 115), ("size", "Size", 80)):
+            self.tree.heading(c, text=text)
+            self.tree.column(c, width=int(w * k), anchor="w")
+        self.tree.pack(fill="both", expand=True, pady=14)
+        self.tree.bind("<<TreeviewSelect>>", lambda e: self.refresh_buttons())
+
+        # Open large enough for everything, however much the screen scaling enlarges the text.
+        self.update_idletasks()
+        w, h = max(int(860 * k), self.winfo_reqwidth()), self.winfo_reqheight() + int(120 * k)
+        self.minsize(self.winfo_reqwidth(), self.winfo_reqheight())
+        self.geometry("%dx%d" % (w, h))
 
     # state helpers
     def refresh_buttons(self):
