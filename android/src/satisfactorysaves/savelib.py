@@ -3,6 +3,7 @@ import datetime
 import os
 import re
 import struct
+import textwrap
 from pathlib import Path
 
 TICKS_EPOCH = 621355968000000000  # .NET ticks at 1970-01-01
@@ -68,3 +69,33 @@ def describe(save):
     """One line for the picker, e.g. '20 Dec 08:10 - Second.Attempt_autosave_2 - 333 h'."""
     local = save["when"].astimezone().strftime("%d %b %Y %H:%M")
     return "%s - %s - %.0f h" % (local, save["name"], save["secs"] / 3600)
+
+
+def wrap(text, width):
+    """Break text into short lines. Android labels don't wrap by themselves, so long
+    text would run off the right edge of the screen."""
+    lines = []
+    for paragraph in str(text).split("\n"):
+        lines.extend(textwrap.wrap(paragraph, width, break_long_words=True) or [""])
+    return "\n".join(lines)
+
+
+def short_label(save, strip_session=True, limit=22):
+    """Short picker text that fits on a phone, e.g. '20 Dec 18:36 - autosave_1'."""
+    when = save["when"].astimezone()
+    stamp = when.strftime("%d %b %H:%M") if when.year == datetime.datetime.now().year \
+        else when.strftime("%d %b %Y %H:%M")
+    name = save["name"]
+    prefix = save["session"] + "_"
+    if strip_session and save["session"] and name.startswith(prefix) and len(name) > len(prefix):
+        name = name[len(prefix):]
+    if len(name) > limit:
+        name = name[:limit - 1] + "\u2026"
+    return "%s \u00b7 %s" % (stamp, name)
+
+
+def details(save):
+    """The full story of one save, shown under the picker."""
+    local = save["when"].astimezone().strftime("%d %b %Y %H:%M")
+    return "%s\n%.0f h played \u00b7 %.1f MB \u00b7 saved %s" % (
+        save["name"], save["secs"] / 3600, save["size"] / 1048576, local)

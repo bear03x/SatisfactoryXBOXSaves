@@ -1,6 +1,5 @@
-name: Build Windows exe
+name: Build Windows app
 
-# Runs when you publish a Release on GitHub, or when you click "Run workflow".
 on:
   release:
     types: [published]
@@ -19,18 +18,24 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Build the exe
-        run: |
-          python -m pip install --upgrade pip pyinstaller
-          pyinstaller --onefile --windowed --name SatisfactoryXboxSaves satisfactory_xbox_saves.py
+      - name: Install PyInstaller
+        run: pip install pyinstaller
 
-      - name: Write checksum
+      - name: Build the exe
+        run: >
+          pyinstaller --onefile --windowed
+          --name SatisfactoryXboxSaves
+          --icon assets/satisfactory.ico
+          --add-data "assets/icon-256.png;assets"
+          satisfactory_xbox_saves.py
+
+      - name: Write the checksum
         shell: pwsh
         run: |
-          $hash = (Get-FileHash dist\SatisfactoryXboxSaves.exe -Algorithm SHA256).Hash.ToLower()
-          "$hash  SatisfactoryXboxSaves.exe" | Out-File -Encoding ascii dist\SHA256SUMS.txt
+          $h = (Get-FileHash dist/SatisfactoryXboxSaves.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  SatisfactoryXboxSaves.exe" | Out-File -Encoding ascii dist/SHA256SUMS.txt
 
-      - name: Attach to the Release
+      - name: Attach to the release
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
@@ -38,9 +43,11 @@ jobs:
             dist/SatisfactoryXboxSaves.exe
             dist/SHA256SUMS.txt
 
-      - name: Keep a copy for manual runs
-        if: github.event_name == 'workflow_dispatch'
+      - name: Keep a copy (manual runs)
+        if: github.event_name != 'release'
         uses: actions/upload-artifact@v4
         with:
           name: SatisfactoryXboxSaves
-          path: dist/*
+          path: |
+            dist/SatisfactoryXboxSaves.exe
+            dist/SHA256SUMS.txt

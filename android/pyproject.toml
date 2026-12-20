@@ -11,6 +11,7 @@ authors = [
 
 [tool.briefcase.app.satisfactorysaves]
 formal_name = "Satisfactory Saves"
+icon = "icons/satisfactory"
 description = "Export your Satisfactory Xbox cloud saves as .sav files"
 long_description = """Gets your Satisfactory saves from Xbox cloud storage and saves them as
 .sav files that Satisfactory save readers can open. Read-only."""
@@ -27,7 +28,13 @@ requires = [
 requires = [
     "toga-android~=0.6.0",
 ]
-base_theme = "Theme.Material3.DayNight"
+base_theme = "Theme.Material3.Dark"
+# FICSIT orange on dark grey
+primary_color = "#F99D1C"
+primary_color_dark = "#1F2226"
+accent_color = "#F99D1C"
+primary_text_color = "#1F2226"
+splash_background_color = "#1F2226"
 build_gradle_dependencies = [
     "com.google.android.material:material:1.13.0",
 ]

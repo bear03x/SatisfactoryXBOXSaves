@@ -13,9 +13,28 @@ from toga.style.pack import CENTER, COLUMN, ROW
 
 from satisfactorysaves import android_io, savelib, xbox
 
+# FICSIT orange and dark grey, like the game's own menus.
+ORANGE = "#F99D1C"
+BG = "#1F2226"      # app background
+PANEL = "#2C3036"   # boxes and the save list
+TEXT = "#ECE9E4"
+MUTED = "#9AA0A6"
+LINE = 38           # characters per line: Android labels don't wrap, so text is cut into lines
+SMALL_LINE = 46
+
 LINK_URL = "https://www.microsoft.com/link"
 CALCULATOR_URL = "https://satisfactory-calculator.com/en/interactive-map"
 LOG_LIMIT = 6000
+
+
+def label(text, wrap_at=LINE, **style):
+    style.setdefault("color", TEXT)
+    return toga.Label(savelib.wrap(text, wrap_at) if wrap_at else text, style=Pack(**style))
+
+
+def button(text, on_press, **style):
+    return toga.Button(text, on_press=on_press,
+                       style=Pack(background_color=ORANGE, color=BG, font_weight="bold", **style))
 
 
 class SatisfactorySaves(toga.App):
@@ -24,60 +43,60 @@ class SatisfactorySaves(toga.App):
         self.busy = False
         self.code = ""
 
-        title = toga.Label("Satisfactory saves", style=Pack(font_size=24, font_weight="bold", margin_bottom=6))
-        intro = toga.Label(
-            "Gets your Satisfactory saves from Xbox cloud storage and saves them as .sav files "
-            "for Satisfactory save readers. First save in the game on your Xbox, go back to the "
-            "Home screen and wait a minute so it syncs.",
-            style=Pack(margin_bottom=12),
-        )
-        self.get_btn = toga.Button("Get my saves from Xbox", on_press=self.get_saves,
-                                   style=Pack(margin_bottom=8))
+        title = label("Satisfactory saves", wrap_at=None, font_size=24, font_weight="bold",
+                      color=ORANGE, margin_bottom=6)
+        intro = label("Gets your Satisfactory saves from Xbox cloud storage and saves them as "
+                      ".sav files for Satisfactory save readers. First save in the game on your "
+                      "Xbox, go back to the Home screen and wait a minute so it syncs.",
+                      margin_bottom=12)
+        self.get_btn = button("Get my saves from Xbox", self.get_saves, margin_bottom=8)
 
         # Shown only while you need to enter the sign-in code.
         self.code_slot = toga.Box(style=Pack(direction=COLUMN))
-        self.code_label = toga.Label("", style=Pack(font_size=34, font_weight="bold",
-                                                    text_align=CENTER, margin=8))
-        self.code_box = toga.Box(style=Pack(direction=COLUMN, margin_bottom=8), children=[
-            toga.Label("Open microsoft.com/link and enter this code, then sign in with the "
-                       "account you play on:", style=Pack(margin_bottom=4)),
+        self.code_label = label("", wrap_at=None, font_size=34, font_weight="bold", color=ORANGE,
+                                text_align=CENTER, margin=8)
+        self.code_box = toga.Box(style=Pack(direction=COLUMN, margin_bottom=8, margin=8,
+                                            background_color=PANEL), children=[
+            label("Open microsoft.com/link and enter this code, then sign in with the "
+                  "account you play on:", margin_bottom=4),
             self.code_label,
             toga.Box(style=Pack(direction=ROW), children=[
-                toga.Button("Open microsoft.com/link", on_press=self.open_link,
-                            style=Pack(flex=1, margin_right=6)),
-                toga.Button("Copy code", on_press=self.copy_code, style=Pack(flex=1)),
+                button("Open link", self.open_link, flex=1, margin_right=6),
+                button("Copy code", self.copy_code, flex=1),
             ]),
         ])
 
         self.indicator = toga.ActivityIndicator(style=Pack(margin_bottom=4))
-        self.status = toga.Label("Ready.", style=Pack(margin_bottom=12))
+        self.status = label("Ready.", margin_bottom=12)
 
-        self.picker = toga.Selection(items=[], style=Pack(margin_bottom=8))
-        self.save_btn = toga.Button("Save to Downloads", on_press=self.save_selected,
-                                    enabled=False, style=Pack(margin_bottom=8))
-        self.calc_btn = toga.Button("Open Satisfactory Calculator", on_press=self.open_calculator,
-                                    style=Pack(margin_bottom=16))
+        self.picker = toga.Selection(items=[], on_change=self.picked,
+                                     style=Pack(margin_bottom=4, background_color=PANEL))
+        self.picked_info = label("", color=MUTED, font_size=13, margin_bottom=8)
+        self.save_btn = button("Save to Downloads", self.save_selected, margin_bottom=8)
+        self.save_btn.enabled = False
+        self.calc_btn = button("Open Satisfactory Calculator", self.open_calculator,
+                               margin_bottom=16)
         self.picker_box = toga.Box(style=Pack(direction=COLUMN), children=[
-            toga.Label("Choose a save:", style=Pack(margin_bottom=4)),
-            self.picker, self.save_btn, self.calc_btn,
+            label("Choose a save:", margin_bottom=4),
+            self.picker, self.picked_info, self.save_btn, self.calc_btn,
         ])
 
-        sign_out = toga.Button("Sign out of Xbox on this phone", on_press=self.sign_out,
-                               style=Pack(margin_bottom=12))
+        sign_out = button("Sign out of Xbox on this phone", self.sign_out, margin_bottom=12)
         self.log = toga.MultilineTextInput(readonly=True, value="",
-                                           style=Pack(height=170, margin_bottom=8))
-        footer = toga.Label(
-            "Uses ardax12's xbox-cloud-save-downloader (MIT). Read-only. Nothing is uploaded "
-            "anywhere by this app. Not affiliated with Coffee Stain Studios or Microsoft.",
-            style=Pack(font_size=11))
+                                           style=Pack(height=170, margin_bottom=8,
+                                                      background_color=PANEL, color=TEXT))
+        footer = label("Uses ardax12's xbox-cloud-save-downloader (MIT). Read-only. Nothing is "
+                       "uploaded anywhere by this app. Not affiliated with Coffee Stain Studios "
+                       "or Microsoft.", wrap_at=SMALL_LINE, font_size=11, color=MUTED)
 
-        main = toga.Box(style=Pack(direction=COLUMN, margin=16), children=[
+        main = toga.Box(style=Pack(direction=COLUMN, margin=16, background_color=BG), children=[
             title, intro, self.get_btn, self.code_slot, self.indicator, self.status,
-            self.picker_box, sign_out, toga.Label("Details:", style=Pack(margin_bottom=4)),
+            self.picker_box, sign_out, label("Details:", color=MUTED, margin_bottom=4),
             self.log, footer,
         ])
         self.main_window = toga.MainWindow(title=self.formal_name)
-        self.main_window.content = toga.ScrollContainer(content=main, horizontal=False)
+        self.main_window.content = toga.ScrollContainer(content=main, horizontal=False,
+                                                     style=Pack(background_color=BG))
         self.main_window.show()
 
     # ----- small helpers (all run on the screen's own thread) -----
@@ -91,7 +110,14 @@ class SatisfactorySaves(toga.App):
         else:
             self.indicator.stop()
         if text is not None:
-            self.status.text = text
+            self.say(text)
+
+    def say(self, text):
+        self.status.text = savelib.wrap(text, LINE)
+
+    def picked(self, widget, **kwargs):
+        save = self.saves.get(self.picker.value) if self.picker.value else None
+        self.picked_info.text = savelib.wrap(savelib.details(save), LINE) if save else ""
 
     def append_log(self, line):
         text = (self.log.value + line + "\n")[-LOG_LIMIT:]
@@ -102,7 +128,7 @@ class SatisfactorySaves(toga.App):
         self.code_label.text = code
         if self.code_box not in self.code_slot.children:
             self.code_slot.add(self.code_box)
-        self.status.text = "Waiting for you to sign in..."
+        self.say("Waiting for you to sign in...")
 
     def hide_code(self):
         if self.code_box in self.code_slot.children:
@@ -133,9 +159,9 @@ class SatisfactorySaves(toga.App):
                 self._code_from_thread, self._status_from_thread)
             self.show_saves(saves)
         except xbox.NoSavesError as e:
-            self.status.text = str(e)
+            self.say(str(e))
         except Exception as e:  # network, sign-in or Xbox problems
-            self.status.text = "That didn't work. See the details below."
+            self.say("That didn't work. See the details below.")
             self.append_log("%s: %s" % (type(e).__name__, e))
             self.append_log(traceback.format_exc()[-1500:])
         finally:
@@ -144,16 +170,18 @@ class SatisfactorySaves(toga.App):
 
     def show_saves(self, saves):
         labels, seen = [], {}
+        one_session = len({s["session"] for s in saves}) == 1
         for s in saves:
-            label = savelib.describe(s)
-            seen[label] = seen.get(label, 0) + 1
-            if seen[label] > 1:
-                label = "%s (%d)" % (label, seen[label])
-            labels.append(label)
-            self.saves[label] = s
+            text = savelib.short_label(s, strip_session=one_session)
+            seen[text] = seen.get(text, 0) + 1
+            if seen[text] > 1:
+                text = "%s (%d)" % (text, seen[text])
+            labels.append(text)
+            self.saves[text] = s
         self.picker.items = labels
         self.picker.value = labels[0]
-        self.status.text = "Found %d saves. The newest is selected." % len(labels)
+        self.picked(self.picker)
+        self.say("Found %d saves. The newest is selected." % len(labels))
 
     async def save_selected(self, widget):
         save = self.saves.get(self.picker.value)
@@ -163,9 +191,9 @@ class SatisfactorySaves(toga.App):
         try:
             name = savelib.safe_filename(save["name"])
             await asyncio.to_thread(android_io.save_to_downloads, save["path"], name)
-            self.status.text = "Saved %s in Downloads/Satisfactory." % name
+            self.say("Saved %s in Downloads/Satisfactory." % name)
         except Exception as e:
-            self.status.text = "Could not save the file. See the details below."
+            self.say("Could not save the file. See the details below.")
             self.append_log("%s: %s" % (type(e).__name__, e))
             self.append_log(traceback.format_exc()[-1500:])
         finally:
@@ -176,14 +204,14 @@ class SatisfactorySaves(toga.App):
 
     async def copy_code(self, widget):
         android_io.copy_text("Xbox sign-in code", self.code)
-        self.status.text = "Code copied."
+        self.say("Code copied.")
 
     async def open_calculator(self, widget):
         android_io.open_url(CALCULATOR_URL)
 
     async def sign_out(self, widget):
         gone = xbox.sign_out(self.paths.data)
-        self.status.text = "Signed out." if gone else "You weren't signed in."
+        self.say("Signed out." if gone else "You weren't signed in.")
 
 
 def main():

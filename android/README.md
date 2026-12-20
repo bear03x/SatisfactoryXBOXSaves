@@ -28,4 +28,6 @@ A [BeeWare](https://beeware.org) app (Python). `src/xbox_save_harvest` is
 
 When you sign in, Microsoft's page may say you are signing in to "Minecraft for Android". That is expected: the downloader uses that public Microsoft app ID to sign in, so Microsoft's page names it. You sign in on Microsoft's own page and your password is never given to this app.
 
+The app icon is the Satisfactory logo from [Dashboard Icons](https://dashboardicons.com/icons/satisfactory). Satisfactory and its logo belong to Coffee Stain Studios; this is an unofficial fan tool.
+
 Not affiliated with Coffee Stain Studios, Microsoft or ardax12.

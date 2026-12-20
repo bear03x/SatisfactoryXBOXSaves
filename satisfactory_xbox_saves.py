@@ -26,13 +26,48 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
 APP = "Satisfactory Xbox Save Exporter"
-VERSION = "1.0.1"
+VERSION = "1.1.0"
 DATA_DIR = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "share") / "SatisfactoryXboxSaves"
 TOOL_EXE = DATA_DIR / "xbox-save-harvest.exe"
 EXPORT_DIR = DATA_DIR / "downloads"
 TOOL_PAGE = "https://github.com/ardax12/xbox-cloud-save-downloader"
 RELEASE_BASE = TOOL_PAGE + "/releases/latest/download/"
 TICKS_EPOCH = 621355968000000000  # .NET ticks at 1970-01-01
+
+# FICSIT orange and dark grey, like the game's own menus.
+ORANGE, ORANGE_HOVER, ORANGE_PRESSED = "#F99D1C", "#FFB13D", "#D9820B"
+BG, PANEL, HEADER = "#1F2226", "#2C3036", "#3A3F46"
+TEXT, MUTED, DISABLED = "#ECE9E4", "#9AA0A6", "#4A4F55"
+
+
+def resource(name):
+    """A bundled file: next to this script, or inside the .exe when frozen by PyInstaller."""
+    base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+    return base / "assets" / name
+
+
+def apply_theme(root, k):
+    root.configure(background=BG)
+    style = ttk.Style(root)
+    style.theme_use("clam")  # the only built-in theme that lets buttons and lists take our colours
+    style.configure(".", background=BG, foreground=TEXT, fieldbackground=PANEL, font=("Segoe UI", 10))
+    style.configure("TFrame", background=BG)
+    style.configure("TLabel", background=BG, foreground=TEXT)
+    style.configure("Title.TLabel", font=("Segoe UI", 17, "bold"), foreground=ORANGE)
+    style.configure("Small.TLabel", foreground=MUTED)
+    style.configure("TButton", background=ORANGE, foreground=BG, font=("Segoe UI", 10, "bold"),
+                    padding=(14, 7), borderwidth=0, relief="flat", focuscolor=ORANGE)
+    style.map("TButton",
+              background=[("disabled", DISABLED), ("pressed", ORANGE_PRESSED), ("active", ORANGE_HOVER)],
+              foreground=[("disabled", MUTED)])
+    style.configure("Treeview", background=PANEL, fieldbackground=PANEL, foreground=TEXT,
+                    rowheight=int(26 * k), borderwidth=0)
+    style.map("Treeview", background=[("selected", ORANGE)], foreground=[("selected", BG)])
+    style.configure("Treeview.Heading", background=HEADER, foreground=ORANGE,
+                    font=("Segoe UI", 10, "bold"), relief="flat", padding=6)
+    style.map("Treeview.Heading", background=[("active", "#454B53")])
+    style.configure("Vertical.TScrollbar", background=HEADER, troughcolor=PANEL, bordercolor=PANEL,
+                    arrowcolor=ORANGE)
 
 
 # ---------- reading saves ----------
@@ -144,11 +179,13 @@ class App(tk.Tk):
         self.title(APP)
         self.saves = []
         self.busy = False
-        style = ttk.Style(self)
-        style.configure("Title.TLabel", font=("Segoe UI", 16, "bold"))
-        style.configure("Small.TLabel", foreground="#555555")
         k = max(1.0, self.winfo_fpixels("1i") / 96)  # grows sizes on high-resolution screens
-        style.configure("Treeview", rowheight=int(26 * k))
+        apply_theme(self, k)
+        try:
+            self._icon = tk.PhotoImage(file=str(resource("icon-256.png")))
+            self.iconphoto(True, self._icon)
+        except Exception:
+            pass  # a missing icon should never stop the app opening
 
         box = ttk.Frame(self, padding=18)
         box.pack(fill="both", expand=True)

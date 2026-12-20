@@ -44,7 +44,9 @@ in `satisfactory_xbox_saves.py`.
 
 ## Build it yourself
 
-`pip install pyinstaller`, then `pyinstaller --onefile --windowed --name SatisfactoryXboxSaves satisfactory_xbox_saves.py`.
+`pip install pyinstaller`, then `pyinstaller --onefile --windowed --name SatisfactoryXboxSaves --icon assets/satisfactory.ico --add-data "assets/icon-256.png;assets" satisfactory_xbox_saves.py`.
 Releases are built automatically by `.github/workflows/build.yml` when a release is published.
+
+The app icon is the Satisfactory logo from [Dashboard Icons](https://dashboardicons.com/icons/satisfactory). Satisfactory and its logo belong to Coffee Stain Studios; this is an unofficial fan tool.
 
 Not affiliated with Coffee Stain Studios, Microsoft or ardax12.
