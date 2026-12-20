@@ -5,6 +5,7 @@ Microsoft and Xbox; this file only decides what to ask it for. Everything is rea
 """
 import os
 import shutil
+import time
 from pathlib import Path
 
 import httpx
@@ -14,6 +15,38 @@ from satisfactorysaves.savelib import find_saves
 
 class NoSavesError(RuntimeError):
     pass
+
+
+class PatientTransport(httpx.BaseTransport):
+    """Waits and tries again when the phone has no connection for a while.
+
+    Android can cut an app's network access while it sits in the background, for example
+    while you are signing in on microsoft.com/link. Requests that fail to connect never
+    reached the server, so it is safe to simply try them again once the app is back.
+    """
+
+    def __init__(self, inner=None, patience=240.0, pause=3.0, on_wait=None):
+        self.inner = inner or httpx.HTTPTransport()
+        self.patience = patience
+        self.pause = pause
+        self.on_wait = on_wait
+
+    def handle_request(self, request):
+        deadline = time.monotonic() + self.patience
+        told = False
+        while True:
+            try:
+                return self.inner.handle_request(request)
+            except (httpx.ConnectError, httpx.ConnectTimeout):
+                if time.monotonic() >= deadline:
+                    raise
+                if self.on_wait and not told:
+                    told = True
+                    self.on_wait("No connection right now. Waiting for it to come back...")
+                time.sleep(self.pause)
+
+    def close(self):
+        self.inner.close()
 
 
 def fetch_satisfactory_saves(data_dir, export_dir, on_code, on_status):
@@ -34,7 +67,8 @@ def fetch_satisfactory_saves(data_dir, export_dir, on_code, on_status):
     shutil.rmtree(export_dir, ignore_errors=True)
     export_dir.mkdir(parents=True, exist_ok=True)
 
-    with httpx.Client(timeout=60.0) as client:
+    transport = PatientTransport(on_wait=on_status)
+    with httpx.Client(timeout=60.0, transport=transport) as client:
         on_status("Signing in...")
         session = authenticate_session(client=client, on_device_code=on_code)
         xuid = session.xuid or ""
