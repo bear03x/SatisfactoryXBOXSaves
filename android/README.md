@@ -1,0 +1,29 @@
+# Satisfactory Saves for Android (experimental)
+
+The phone version of the Satisfactory Xbox Save Exporter. It signs in to Xbox, downloads
+your Satisfactory cloud saves, and saves the one you pick as a `.sav` file in your phone's
+**Downloads/Satisfactory** folder, ready to upload to Satisfactory save readers.
+
+It is read-only: it never changes anything in your Xbox account, and nothing is uploaded by the app.
+
+## Use it
+
+1. On your Xbox, save in Satisfactory, go back to the Home screen and wait a minute.
+2. Open the app and tap **Get my saves from Xbox**.
+3. The first time, tap **Open microsoft.com/link**, enter the code shown, and sign in with the account you play on. The sign-in is remembered, so next time no code is needed.
+4. Choose a save and tap **Save to Downloads**, then upload that file to a save reader.
+
+## Installing the APK
+
+Download `SatisfactorySaves.apk` from the Releases page on your phone and open it. Android will
+ask you to allow installs from your browser or Files app, and Play Protect may show a warning,
+because the app is not from the Play Store.
+
+## How it is built
+
+A [BeeWare](https://beeware.org) app (Python). `src/xbox_save_harvest` is
+[ardax12's xbox-cloud-save-downloader](https://github.com/ardax12/xbox-cloud-save-downloader)
+(MIT licence, see the LICENSE file inside that folder), used as a library. The APK is built by
+`.github/workflows/build-android.yml`.
+
+Not affiliated with Coffee Stain Studios, Microsoft or ardax12.

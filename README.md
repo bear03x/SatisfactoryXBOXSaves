@@ -16,6 +16,10 @@ You can then upload a `.sav` to tools such as the Satisfactory Calculator intera
 
 Windows 10 or 11 only.
 
+## Android (experimental)
+
+The `android` folder holds a phone version that does the whole job on the phone. See `android/README.md`.
+
 ## Windows says "protected your PC"
 
 The app is not signed with a paid code-signing certificate, so Windows SmartScreen may warn
