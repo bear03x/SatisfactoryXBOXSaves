@@ -40,9 +40,11 @@ The file name matters because the game files each cloud save under the MD5 of it
 Before every upload, the old cloud copy is saved in `Documents\Satisfactory Xbox backups`. Use the backup buttons
 on the Upload tab to put one back.
 
-## Android (experimental)
+## Android
 
-The `android` folder holds a phone version that does the whole job on the phone. See `android/README.md`.
+The Android app is for downloading only. It gets your Satisfactory saves from the Xbox cloud and puts them on your
+phone as `.sav` files. It is read-only, so it can't upload or change anything. To upload, use the Windows app.
+See `android/README.md`.
 
 ## Windows says "protected your PC"
 
