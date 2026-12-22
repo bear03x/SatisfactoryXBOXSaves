@@ -3,7 +3,7 @@
 Satisfactory on Xbox keeps its saves in Microsoft's cloud, in a format save readers can't open directly.
 This Windows app shows your cloud saves with their real names, and has three tabs:
 
-- **Home:** what the app does, and the best way to put an edited save on your Xbox.
+- **Home:** what the app does and how to get started.
 - **Download:** copies saves (`.sav`) and single blueprints (`.sbp` and `.sbpcfg`) to your PC. Changes nothing.
 - **Upload (experimental):** replaces a cloud save with a `.sav`, or adds a `.sbp` to one of your worlds.
 
@@ -16,12 +16,13 @@ This Windows app shows your cloud saves with their real names, and has three tab
 2. Download `SatisfactoryXboxSaves.exe` from the [latest release](../../releases/latest) and open it.
 3. Press **Read my Xbox cloud**, then pick a tab.
 
-Windows 10 or 11 only. The app uses whichever account the Xbox app is signed in to. To change account, switch it
-in the Xbox app and press **Refresh**.
+Windows 10 or 11 only. The app uses whichever account the Xbox app is signed in to. Press **Change user**
+to see how to switch.
 
 ## Best way to put an edited save on your Xbox
 
-You don't have to do it this way, but it gives the best chance of it working.
+You don't have to do it this way, but it gives the best chance of it working. The app shows the same steps under
+**Step-by-step guide** on the Upload tab.
 
 1. On the Xbox, make a brand new save. Quit the game and wait a minute for it to sync.
 2. Press **Refresh** and download that save.
@@ -37,12 +38,14 @@ The file name matters because the game files each cloud save under the MD5 of it
 
 ## Backups
 
-Before every upload, the old cloud copy is saved in `Documents\Satisfactory Xbox backups`. Use the backup buttons
-on the Upload tab to put one back.
+Before every upload, the old cloud copy is saved in `Documents\Satisfactory Xbox backups`. Press **Restore Backup**
+on the Upload tab to undo an upload.
 
-## Android (experimental)
+## Android
 
-The `android` folder holds a phone version that does the whole job on the phone. See `android/README.md`.
+The Android app is for downloading only. It gets your Satisfactory saves from the Xbox cloud and puts them on your
+phone as `.sav` files. It is read-only, so it can't upload or change anything. To upload, use the Windows app.
+See `android/README.md`.
 
 ## Windows says "protected your PC"
 

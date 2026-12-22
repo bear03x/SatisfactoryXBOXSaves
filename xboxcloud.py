@@ -31,6 +31,7 @@ class CloudError(Exception):
     def __init__(self, message, details=None, changed=False):
         super().__init__(message)
         self.details, self.changed = details or {}, changed  # changed: False, True or None (unknown)
+        self.kind = ""  # "signin" or "noapp" when the person needs to sort out the Xbox app first
 
 
 # ---------- reading saves ----------
@@ -110,13 +111,38 @@ def launch(request, output):
                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
+# What the Xbox app answers when nobody is signed in. 0x89245106 (no default user) was seen on a real PC.
+SIGNED_OUT = ("No Xbox app account", "0x89245101", "0x89245102", "0x89245104", "0x89245106")
 FRIENDLY = (
     ("ACCOUNT_CHANGED", "The Xbox app is now signed in to a different account. Press Refresh first. Nothing was changed."),
-    ("XBOX_APP_MISSING", "The Xbox app isn't installed on this PC. Install it from the Microsoft Store, sign in, then try again."),
-    ("No Xbox app account", "Nobody is signed in to the Xbox app. Open the Xbox app, sign in, then try again."),
-    ("Satisfactory not found", "This Xbox account hasn't played Satisfactory. Check which account the Xbox app is signed in to."),
+    ("Satisfactory not found", "This Xbox account hasn't played Satisfactory. Press Change user if it's the wrong account."),
     ("AcquireLock", "Xbox says these saves are in use. Fully close Satisfactory on the Xbox, wait a minute, then try again."),
+    ("The cloud copy changed", "The cloud copy changed after it was backed up, so nothing was uploaded. Close the game, press "
+                               "Refresh and try again."),
 )
+STAGES = {
+    "launch": "Windows couldn't reach the Xbox app. Open the Xbox app, check it's up to date, then try again.",
+    "start": "The Xbox app didn't answer properly. Open it, check it's up to date, then try again.",
+    "signin": "The Xbox app couldn't sign in. Open it, check you're signed in and online, then try again.",
+    "discover": "Xbox didn't answer when asked for your games. Check your internet connection, then try again.",
+    "list": "Xbox didn't answer when asked for your saves. Wait a minute, then try again.",
+    "blueprints": "Your blueprints couldn't be read. Wait a minute, then press Refresh.",
+    "download": "The download didn't finish. Wait a minute, then try again.",
+    "verify": "The upload finished, but checking it afterwards failed.",
+}
+
+
+def explain(r):
+    """(plain English, kind) for a failed answer. The raw error stays in the details."""
+    error = str(r.get("error") or "")
+    if "XBOX_APP_MISSING" in error:
+        return "The Xbox app isn't installed on this PC.", "noapp"
+    if any(k.lower() in error.lower() for k in SIGNED_OUT):
+        return "Nobody is signed in to the Xbox app.", "signin"
+    for key, text in FRIENDLY:
+        if key in error:
+            return text, ""
+    return STAGES.get(r.get("stage"), "The upload stopped before it finished. Wait a minute, then try again."), ""
 
 
 def call(mode, say=lambda text: None, **req):
@@ -145,10 +171,11 @@ def call(mode, say=lambda text: None, **req):
         time.sleep(0.2)
     r = json.loads(out.read_text(encoding="utf-8"))
     if not r.get("ok"):
-        error = str(r.get("error") or "Unknown problem")
-        nice = next((t for k, t in FRIENDLY if k in error), error)
+        nice, kind = explain(r)
         r = {k: v for k, v in r.items() if k not in ("saves", "etag")}
-        raise CloudError(nice, r, bool(r.get("wrote_to_cloud")))
+        e = CloudError(nice, r, bool(r.get("wrote_to_cloud")))
+        e.kind = kind
+        raise e
     return r
 
 
@@ -274,7 +301,8 @@ def match(path, head, saves):
     if m:
         return next((s for s in saves if s["id"].lower().startswith(m.group(1).lower())), None)
     return next((s for s in saves if file_is_for(path, s)), None) or \
-        next((s for s in saves if s["id"].lower() == slot_id(head["name"])), None)
+        next((s for s in saves if s["id"].lower() == slot_id(head["name"])), None) or \
+        next((s for s in saves if s["readable"] and s["name"] == head["name"]), None)
 
 
 def mismatch(path, head, save):
@@ -287,6 +315,8 @@ def mismatch(path, head, save):
         return ""
     if named:
         return "The file name matches, but the save inside it is called “%s”, so the game may list it under that name." % head["name"]
+    if not save["own_slot"] and save["readable"] and save["name"] == head["name"]:
+        return "This cloud save first had a different name, before another save was uploaded over it. You can still replace it."
     if inside:
         return "The file has been renamed. The save inside it does match the one you picked."
     return "Neither the file name nor the save inside it (“%s”) matches the save you picked to replace." % head["name"]
@@ -303,3 +333,15 @@ def export_saves(account, saves, folder, say=lambda text: None):
         shutil.copyfile(tmp, target)
         written.append(target)
     return written
+
+
+def is_backup(path):
+    return bool(BACKUP_TAG.search(Path(path).stem))
+
+
+def open_xbox_app():
+    subprocess.Popen(["explorer.exe", r"shell:AppsFolder\Microsoft.GamingApp_8wekyb3d8bbwe!Microsoft.Xbox.App"])
+
+
+def open_store_page():
+    os.startfile("ms-windows-store://pdp/?PFN=Microsoft.GamingApp_8wekyb3d8bbwe")

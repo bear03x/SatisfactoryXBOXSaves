@@ -1,10 +1,10 @@
-# Satisfactory Saves for Android (experimental)
+# Satisfactory Saves for Android
 
-The phone version of the Satisfactory Xbox Save Exporter. It signs in to Xbox, downloads
+The download-only phone app that goes with the Satisfactory Xbox Save Manager for Windows. It signs in to Xbox, downloads
 your Satisfactory cloud saves, and saves the one you pick as a `.sav` file in your phone's
 **Downloads/Satisfactory** folder, ready to upload to Satisfactory save readers.
 
-It is read-only: it never changes anything in your Xbox account, and nothing is uploaded by the app.
+It is read-only: it can't upload saves or change anything in your Xbox cloud. To upload, use the Windows app.
 
 ## Use it
 

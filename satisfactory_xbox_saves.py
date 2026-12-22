@@ -22,7 +22,7 @@ import blueprints as bplib
 import xboxcloud as xc
 
 APP = "Satisfactory Xbox Save Manager"
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 
 # FICSIT orange and dark grey, like the game's own menus.
 ORANGE, ORANGE_HOVER, ORANGE_PRESSED = "#F99D1C", "#FFB13D", "#D9820B"
@@ -31,31 +31,29 @@ TEXT, MUTED, DISABLED = "#ECE9E4", "#A9AFB5", "#4A4F55"
 
 HOME = [
     ("h", "What this app does"),
-    ("p", "Download: copies your saves and blueprints from the Xbox cloud to this PC. It changes nothing on your Xbox."),
-    ("p", "Upload: replaces a cloud save with a file from this PC, or adds a blueprint to one of your worlds. "
-          "It backs up the old copy first."),
+    ("p", "Download: copies saves and blueprints from the Xbox cloud to this PC. It changes nothing on your Xbox."),
+    ("p", "Upload (experimental): replaces a cloud save with a file from this PC, or adds a blueprint to one of your worlds."),
     ("h", "Before you start"),
-    ("p", "Install the Xbox app on this PC and sign in with the account you play on. This app uses whichever account the "
-          "Xbox app is signed in to. To change account, switch it in the Xbox app, then press Refresh here."),
-    ("h", "Best way to put an edited save on your Xbox"),
-    ("p", "You don't have to do it this way, but it gives the best chance of it working."),
-    ("n", "1.  On the Xbox, make a brand new save in Satisfactory. Quit the game and wait a minute for it to sync to the cloud."),
-    ("n", "2.  Press Refresh here and download that new save."),
-    ("n", "3.  Edit it, or swap in the save you want. Keep the file name exactly the same as the one you downloaded."),
-    ("n", "4.  With the game still closed, upload the file. The app picks the cloud save with the same name for you."),
-    ("n", "5.  On the Xbox, highlight Satisfactory, press Menu, then choose Manage game and add-ons, then Saved data. "
-          "Pick your saved data and choose Delete from console."),
-    ("w", "Do NOT choose Delete everywhere. That wipes the cloud copies too, for every Satisfactory save you have."),
-    ("n", "6.  Start Satisfactory while online. The Xbox downloads the cloud copy, and you can load your save."),
-    ("p", "Step 5 clears every Satisfactory save on the console, so make sure everything has synced first. "
-          "If the Xbox ever asks which copy to keep, choose the cloud one."),
-    ("h", "Blueprints"),
-    ("p", "A blueprint belongs to one world and only shows up there, so pick the right world when you upload. "
-          "Keep each .sbp file next to its .sbpcfg, with the same name. The .sbpcfg holds the description and icon."),
+    ("p", "1.  Install the Xbox app on this PC and sign in with the account you play on."),
+    ("p", "2.  Press Read my Xbox cloud, at the top right."),
+    ("p", "To use a different account, press Change user."),
+    ("h", "Uploading"),
+    ("p", "Read the step-by-step guide on the Upload tab first. It gives the best chance of an edited save working."),
     ("h", "Backups"),
-    ("p", "Every upload first saves the old copy in Documents, in the folder “Satisfactory Xbox backups”. "
-          "To undo an upload, use the backup button on the Upload tab."),
+    ("p", "Every upload first saves the old copy in Documents, in “Satisfactory Xbox backups”. "
+          "To undo an upload, press Restore Backup on the Upload tab."),
 ]
+
+GUIDE = (
+    "You don't have to do it this way, but it gives the best chance of an edited save working.\n\n"
+    "1.  On the Xbox, make a brand new save in Satisfactory. Quit the game and wait a minute for it to sync to the cloud.\n\n"
+    "2.  Press Refresh here and download that new save.\n\n"
+    "3.  Edit it, or swap in the save you want. Keep the file name exactly the same as the one you downloaded.\n\n"
+    "4.  With the game still closed, upload the file. The app picks the cloud save with the same name for you.\n\n"
+    "5.  On the Xbox, highlight Satisfactory, press Menu, then Manage game and add-ons, then Saved data. "
+    "Choose Delete from console. This clears every Satisfactory save on the console, so make sure they have all synced first.\n\n"
+    "6.  Start Satisfactory while online and load your save. If the Xbox asks which copy to keep, choose the cloud one.")
+GUIDE_WARNING = "In step 5, do NOT choose Delete everywhere. That wipes the cloud copies of all your Satisfactory saves too."
 
 DISCLAIMER = (
     "Uploading changes your Xbox cloud storage. Please read this first.\n\n"
@@ -74,11 +72,50 @@ AFTER_BLUEPRINT = ("Now start Satisfactory on your Xbox while online, load that 
                    "If it isn't there, close the game, choose Delete from console (NOT Delete everywhere) under Saved data, "
                    "then start it again.")
 
+AFTER_RESTORE = ("Now start Satisfactory on your Xbox while online and check your blueprint menu.\n\n"
+                 "If it still shows the blueprints from before, close the game, choose Delete from console (NOT Delete "
+                 "everywhere) under Saved data, then start it again.")
+SIGN_IN = ("1.  Open the Xbox app on this PC.\n"
+           "2.  Sign in with the account you play Satisfactory on.\n"
+           "3.  Come back here and press Try again.")
+NO_APP = ("This app gets to your saves through Microsoft's Xbox app, which isn't on this PC.\n\n"
+          "1.  Install the Xbox app from the Microsoft Store.\n"
+          "2.  Open it and sign in with the account you play Satisfactory on.\n"
+          "3.  Come back here and press Try again.")
+
 
 def resource(name):
     """A bundled file: next to this script, or inside the .exe when frozen by PyInstaller."""
     base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
     return base / "assets" / name
+
+
+def tick_box(root, size, ticked):
+    """A tick box picture. The built-in one is tiny on high-resolution screens and shows a cross."""
+    def rgb(c):
+        return [int(c[i:i + 2], 16) for i in (1, 3, 5)]
+
+    def to_line(x, y, a, b):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t = max(0, min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)))
+        return ((x - a[0] - t * dx) ** 2 + (y - a[1] - t * dy) ** 2) ** 0.5
+
+    edge, back, line = max(1, round(size / 11)), rgb(ORANGE if ticked else PANEL), rgb(BG)
+    a, b, c = [(size * x, size * y) for x, y in ((0.24, 0.52), (0.43, 0.71), (0.77, 0.31))]
+    rows = []
+    for y in range(size):
+        row = []
+        for x in range(size):
+            if min(x, y, size - 1 - x, size - 1 - y) < edge:
+                row.append(ORANGE)
+                continue
+            d = min(to_line(x + 0.5, y + 0.5, a, b), to_line(x + 0.5, y + 0.5, b, c)) if ticked else size
+            m = max(0, min(1, size * 0.075 + 0.5 - d))
+            row.append("#%02x%02x%02x" % tuple(round(p + (q - p) * m) for p, q in zip(back, line)))
+        rows.append("{" + " ".join(row) + "}")
+    img = tk.PhotoImage(master=root, width=size, height=size)
+    img.put(" ".join(rows))
+    return img
 
 
 def apply_theme(root, k):
@@ -91,6 +128,7 @@ def apply_theme(root, k):
     style.configure("Head.TLabel", font=("Segoe UI", 11, "bold"), foreground=ORANGE)
     style.configure("Small.TLabel", foreground=MUTED)
     style.configure("Warn.TLabel", foreground=ORANGE_HOVER)
+    style.configure("Strong.TLabel", foreground=ORANGE_HOVER, font=("Segoe UI", 10, "bold"))
     style.configure("TButton", background=ORANGE, foreground=BG, font=("Segoe UI", 10, "bold"),
                     padding=(14, 7), borderwidth=0, relief="flat", focuscolor=BG)
     style.map("TButton",
@@ -118,8 +156,14 @@ def apply_theme(root, k):
     style.configure("TCombobox", foreground=TEXT, background=HEADER, arrowcolor=ORANGE, padding=5)
     style.map("TCombobox", fieldbackground=[("readonly", PANEL)], foreground=[("disabled", MUTED), ("readonly", TEXT)],
               selectbackground=[("readonly", PANEL)], selectforeground=[("readonly", TEXT)])
-    style.configure("TCheckbutton", indicatorbackground=PANEL, indicatorforeground=ORANGE, padding=4)
-    style.map("TCheckbutton", background=[("active", BG)], indicatorbackground=[("selected", BG)])
+    size = int(22 * k)
+    root.ticks = (tick_box(root, size, False), tick_box(root, size, True))  # kept, or Tk loses the pictures
+    style.element_create("Tick.indicator", "image", root.ticks[0], ("selected", root.ticks[1]), width=size + int(10 * k),
+                         sticky="w")
+    style.layout("TCheckbutton", [("Checkbutton.padding", {"sticky": "nswe", "children": [
+        ("Tick.indicator", {"side": "left", "sticky": ""}), ("Checkbutton.label", {"side": "left", "sticky": "nswe"})]})])
+    style.configure("TCheckbutton", padding=4)
+    style.map("TCheckbutton", background=[("active", BG)], foreground=[("focus", ORANGE_HOVER)])
     style.configure("TProgressbar", background=ORANGE, troughcolor=PANEL, bordercolor=PANEL)
     for opt, val in (("background", PANEL), ("foreground", TEXT), ("selectBackground", ORANGE), ("selectForeground", BG)):
         root.option_add("*TCombobox*Listbox." + opt, val)
@@ -147,9 +191,10 @@ def table(parent, columns, k, mode="browse", rows=6):
 
 
 class Dialog(tk.Toplevel):
-    """A themed yes/no box. With a tick text, the yes button stays off until the box is ticked."""
+    """A themed yes/no box. With a tick text, the yes button stays off until the box is ticked.
+    extra is (text, command) for a first button that doesn't close the box."""
 
-    def __init__(self, app, title, body, yes, no="Cancel", tick=None):
+    def __init__(self, app, title, body, yes, no="Cancel", tick=None, warn=None, extra=None):
         super().__init__(app, background=BG)
         self.title(title)
         self.answer = False
@@ -159,8 +204,13 @@ class Dialog(tk.Toplevel):
         box.pack(fill="both", expand=True)
         ttk.Label(box, text=title, style="Title.TLabel").pack(anchor="w")
         ttk.Label(box, text=body, justify="left", wraplength=int(560 * app.k)).pack(anchor="w", pady=(12, 14))
+        if warn:
+            ttk.Label(box, text=warn, justify="left", wraplength=int(560 * app.k), style="Strong.TLabel").pack(
+                anchor="w", pady=(0, 14))
         row = ttk.Frame(box)
-        self.yes = ttk.Button(row, text=yes, command=self.accept)
+        if extra:
+            ttk.Button(row, text=extra[0], command=extra[1]).pack(side="left", padx=(0, 10))
+        self.yes = ttk.Button(row, text=yes, command=self.accept, style="Quiet.TButton" if extra else "TButton")
         if tick:
             self.ticked = tk.BooleanVar(self, False)
             ttk.Checkbutton(box, text=tick, variable=self.ticked, command=self.on_tick).pack(anchor="w", pady=(0, 14))
@@ -206,6 +256,8 @@ class App(tk.Tk):
         top.pack(fill="x", pady=(0, 10))
         self.refresh_btn = ttk.Button(top, text="Read my Xbox cloud", command=self.refresh)
         self.refresh_btn.pack(side="right")
+        self.user_btn = ttk.Button(top, text="Change user", style="Quiet.TButton", command=self.change_user)
+        self.user_btn.pack(side="right", padx=10)
         self.account = ttk.Label(top, text="Satisfactory Xbox Save Manager", style="Title.TLabel")
         self.account.pack(side="left")
 
@@ -256,10 +308,6 @@ class App(tk.Tk):
                     highlightthickness=0, padx=int(18 * k), pady=int(12 * k), height=10, width=40, cursor="arrow")
         t.tag_configure("h", font=("Segoe UI", 12, "bold"), foreground=ORANGE, spacing1=int(10 * k), spacing3=int(4 * k))
         t.tag_configure("p", spacing3=int(5 * k))
-        indent = int(24 * k)
-        t.tag_configure("n", spacing3=int(5 * k), lmargin1=int(6 * k), lmargin2=int(6 * k) + indent)
-        t.tag_configure("w", spacing3=int(5 * k), lmargin1=int(6 * k) + indent, lmargin2=int(6 * k) + indent,
-                        font=("Segoe UI", 10, "bold"), foreground=ORANGE_HOVER)
         for kind, text in HOME:
             t.insert("end", text + "\n", kind)
         t.insert("end", "\nVersion %s. GNU GPL v3. Xbox cloud access based on Save Garage by LotteWS. "
@@ -267,8 +315,14 @@ class App(tk.Tk):
         t.tag_configure("f", foreground=MUTED)
         t.config(state="disabled")
         bar = ttk.Scrollbar(page, orient="vertical", command=t.yview)
-        t.config(yscrollcommand=bar.set)
-        bar.pack(side="right", fill="y")
+
+        def scrolled(first, last):  # the scroll bar only appears if the window is made too small
+            bar.set(first, last)
+            if float(first) <= 0 and float(last) >= 1:
+                bar.pack_forget()
+            elif not bar.winfo_ismapped():
+                bar.pack(side="right", fill="y", before=t)
+        t.config(yscrollcommand=scrolled)
         t.pack(side="left", fill="both", expand=True)
         self.home = t
 
@@ -298,9 +352,10 @@ class App(tk.Tk):
         row.pack(fill="x")
         ttk.Label(row, text="1. Choose the file to upload", style="Head.TLabel").pack(side="left")
         self.sav_btn = ttk.Button(row, text="Choose a .sav…", command=self.choose_sav)
-        self.sav_bk_btn = ttk.Button(row, text="Use a backup…", style="Quiet.TButton", command=lambda: self.choose_sav(True))
+        self.sav_bk_btn = ttk.Button(row, text="Restore Backup", style="Quiet.TButton", command=lambda: self.choose_sav(True))
         self.sav_bk_btn.pack(side="right")
         self.sav_btn.pack(side="right", padx=10)
+        ttk.Button(row, text="Step-by-step guide", style="Quiet.TButton", command=self.show_guide).pack(side="right")
         self.sav_info = wrapped(saves, text="No file chosen yet.", style="Small.TLabel")
         self.sav_info.pack(fill="x", pady=(6, 12))
         ttk.Label(saves, text="2. Check which cloud save it will replace", style="Head.TLabel").pack(anchor="w", pady=(0, 6))
@@ -317,7 +372,7 @@ class App(tk.Tk):
         row = ttk.Frame(bps)
         row.pack(fill="x")
         ttk.Label(row, text="1. Choose the blueprint", style="Head.TLabel").pack(side="left")
-        self.bp_bk_btn = ttk.Button(row, text="Put a backup back…", style="Quiet.TButton", command=self.restore_blueprints)
+        self.bp_bk_btn = ttk.Button(row, text="Restore Backup", style="Quiet.TButton", command=self.restore_blueprints)
         self.bp_bk_btn.pack(side="right")
         self.sbp_btn = ttk.Button(row, text="Choose a .sbp…", command=self.choose_sbp)
         self.sbp_btn.pack(side="right", padx=10)
@@ -340,6 +395,25 @@ class App(tk.Tk):
         self.world.bind("<<ComboboxSelected>>", lambda e: (self.world.selection_clear(), self.refresh_buttons()))
         self.bp_name.trace_add("write", lambda *a: self.refresh_buttons())
 
+    def show_guide(self):
+        self.ask("Best way to upload an edited save", GUIDE, "OK", None, warn=GUIDE_WARNING)
+
+    def change_user(self):
+        now = "\n\nYou're using %s now." % self.cloud["gamertag"] if self.cloud else ""
+        if self.ask("Change user", "This app uses whichever account the Xbox app is signed in to.%s\n\n"
+                    "1.  Open the Xbox app and sign out.\n2.  Sign in with the account you want to use.\n"
+                    "3.  Come back here and press Refresh." % now, "Refresh", "Close", extra=("Open Xbox app", self.open_xbox)):
+            self.refresh()
+
+    def open_xbox(self):
+        self.open_outside(xc.open_xbox_app, "Open the Xbox app from the Start menu.")
+
+    def open_outside(self, action, otherwise):
+        try:
+            action()
+        except Exception:  # never let a shortcut button cause its own error box
+            self.status.config(text=otherwise)
+
     # ---------- state ----------
 
     def picked_save(self):
@@ -351,6 +425,7 @@ class App(tk.Tk):
             button.config(state="normal" if ok and not self.busy else "disabled")
         save, bps = self.picked_save(), bool(self.cloud and self.cloud["blueprints"])
         on(self.refresh_btn, True)
+        on(self.user_btn, True)
         on(self.dl_save_btn, self.dl_saves.selection())
         on(self.dl_bp_btn, self.dl_bps.selection())
         for b in (self.sav_btn, self.sav_bk_btn, self.sbp_btn):
@@ -403,11 +478,23 @@ class App(tk.Tk):
             message()
 
     def show_error(self, error, trace):
+        kind = getattr(error, "kind", "")
+        if kind:
+            self.cloud = None  # don't leave the last account's saves on screen
+            self.clear_files()
+            self.show_cloud()
+            self.status.config(text=str(error))
+            title, body = ("Sign in to the Xbox app first", SIGN_IN) if kind == "signin" else ("The Xbox app isn't installed", NO_APP)
+            extra = ("Open Xbox app", self.open_xbox) if kind == "signin" else (
+                "Open Microsoft Store", lambda: self.open_outside(xc.open_store_page, "Search for Xbox in the Microsoft Store."))
+            if self.ask(title, body, "Try again", "Close", extra=extra):
+                self.refresh()
+            return
         expected = isinstance(error, (xc.CloudError, ValueError))
         text = str(error) if expected else "Something went wrong.\n\n%s: %s" % (type(error).__name__, error)
         changed, backup = getattr(error, "changed", False), getattr(error, "backup", None)
         if changed:
-            text += "\n\nYour Xbox cloud WAS changed. Use the backup button on the Upload tab to put the old copy back."
+            text += "\n\nYour Xbox cloud WAS changed. Press Restore Backup on the Upload tab to put the old copy back."
         elif changed is None:
             text += "\n\nThe upload may or may not have finished. Wait a few minutes, then press Refresh and check."
         if backup:
@@ -446,11 +533,18 @@ class App(tk.Tk):
 
     def refresh(self, then=None):
         def done(cloud):
+            if self.cloud and self.cloud["gamertag"] != cloud["gamertag"]:
+                self.clear_files()  # so a file picked for one account can't go to another
             self.cloud = cloud
             self.show_cloud()
             if then:
                 then()
         self.run("Opening the Xbox app's sign-in…", xc.scan, done)
+
+    def clear_files(self):
+        self.sav = None
+        self.sav_info.config(text="No file chosen yet.")
+        self.set_sbps([])
 
     def show_cloud(self):
         c, world = self.cloud, self.world.current()
@@ -458,14 +552,15 @@ class App(tk.Tk):
         for tree in (self.dl_saves, self.up_saves, self.dl_bps):
             tree.delete(*tree.get_children())
         self.worlds, self.bps = [], []
-        if c:
+        if not c:
+            self.account.config(text=APP)
+            self.refresh_btn.config(text="Read my Xbox cloud")
+        else:
             self.account.config(text="Account: " + c["gamertag"])
             self.refresh_btn.config(text="Refresh")
             for i, s in enumerate(c["saves"]):
                 name = s["name"]
-                if s["readable"] and not s["own_slot"]:
-                    name += "  (copy, in another save's place)"
-                elif not s["readable"]:
+                if not s["readable"]:
                     name += "  " + s["id"][:8]
                 row = (name, xc.when_text(s["when"]) if s["when"] else "", s["world"],
                        "%.0f h" % (s["secs"] / 3600) if s["readable"] else "", "%.1f MB" % (s["size"] / 1048576))
@@ -551,8 +646,10 @@ class App(tk.Tk):
         lines = "Replace:  %s   (saved %s)\nWith:  %s   (saved %s)" % (
             save["name"], xc.when_text(save["when"]) if save["when"] else "unknown", head["name"], xc.when_text(head["when"]))
         if warn:
-            lines += "\n\nCheck this first: %s" % warn
-        if not self.confirm("Replace this save?", lines, "Replace it"):
+            lines += "\n\nNote:  %s" % warn
+        restoring = xc.is_backup(path)
+        if not self.confirm("Restore this backup?" if restoring else "Replace this save?", lines,
+                            "Restore" if restoring else "Replace it"):
             return
 
         def work(say):
@@ -560,10 +657,11 @@ class App(tk.Tk):
             xc.check_save(path)
             return xc.replace(cloud, save["container"], data, xc.save_backup_name(save), say)
         self.run("Starting…", work, lambda backup: self.uploaded(
-            "Uploaded “%s” and checked it.\n\n%s" % (head["name"], AFTER_SAVE), backup), uploading=True)
+            "%s “%s” and checked it.\n\n%s" % ("Restored" if restoring else "Uploaded", head["name"], AFTER_SAVE), backup,
+            "Backup restored" if restoring else "Upload finished"), uploading=True)
 
-    def uploaded(self, text, backup):
-        self.refresh(then=lambda: self.ask("Upload finished", "%s\n\nBackup of the old copy:\n%s" % (text, backup), "OK", None))
+    def uploaded(self, text, backup, title="Upload finished"):
+        self.refresh(then=lambda: self.ask(title, "%s\n\nBackup of what was there before:\n%s" % (text, backup), "OK", None))
 
     # ---------- upload: blueprints ----------
 
@@ -581,7 +679,7 @@ class App(tk.Tk):
             self.up_bps.insert("", "end", iid=str(i), values=(b["name"], " x ".join(map(str, b["dim"])), desc))
         one = len(bps) == 1
         self.bp_entry.config(state="normal")
-        self.bp_name.set(bps[0]["name"] if one else "(each file keeps its own name)")
+        self.bp_name.set(bps[0]["name"] if one else "(each file keeps its own name)" if bps else "")
         self.bp_entry.config(state="normal" if one else "disabled")
         self.refresh_buttons()
 
@@ -591,10 +689,10 @@ class App(tk.Tk):
         lines = "World:  %s\n" % world
         for b in bps[:8]:
             old = bplib.find(cloud["blueprints"], world, b["name"])
-            lines += "\n%s  %s" % ("REPLACE" if old else "Add", b["name"])
+            lines += "\nBlueprint:  %s  %s" % (b["name"], "(replaces the existing one)" if old else "(new)")
         if len(bps) > 8:
             lines += "\nand %d more" % (len(bps) - 8)
-        if not self.confirm("Add to your Xbox?", lines, "Add"):
+        if not self.confirm("Add blueprint to your Xbox?" if len(bps) == 1 else "Add blueprints to your Xbox?", lines, "Add"):
             return
 
         def work(say):
@@ -618,11 +716,12 @@ class App(tk.Tk):
         except (OSError, ValueError) as e:
             self.show_error(e, "")
             return
-        if self.confirm("Put this backup back?", "%s\n\nThis replaces ALL %d of your current blueprints, in every world, with "
-                        "the %d in the backup." % (Path(path).name, len(self.bps), n), "Put it back"):
+        if self.confirm("Restore this backup?", "%s\n\nThis replaces ALL %d of your current blueprints, in every world, with "
+                        "the %d in the backup." % (Path(path).name, len(self.bps), n), "Restore"):
             self.run("Starting…", lambda say: xc.replace(cloud, xc.BLUEPRINTS, data, "Blueprints (backup %s).bin" % xc.stamp(),
                                                          say, cloud["bp_sha"]),
-                     lambda backup: self.uploaded("The backup is back in the cloud.\n\n" + AFTER_BLUEPRINT, backup), uploading=True)
+                     lambda backup: self.uploaded(
+                         "Your blueprints are back to how they were in the backup.\n\n" + AFTER_RESTORE, backup, "Backup restored"), uploading=True)
 
 
 def main():
