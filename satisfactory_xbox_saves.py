@@ -22,7 +22,7 @@ import blueprints as bplib
 import xboxcloud as xc
 
 APP = "Satisfactory Xbox Save Manager"
-VERSION = "2.1.0"
+VERSION = "2.1.1"
 
 # FICSIT orange and dark grey, like the game's own menus.
 ORANGE, ORANGE_HOVER, ORANGE_PRESSED = "#F99D1C", "#FFB13D", "#D9820B"
