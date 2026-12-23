@@ -43,8 +43,8 @@ on the Upload tab to undo an upload.
 
 ## Android
 
-The Android app is for downloading only. It gets your Satisfactory saves from the Xbox cloud and puts them on your
-phone as `.sav` files. It is read-only, so it can't upload or change anything. To upload, use the Windows app.
+The Android app is for downloading only. It gets your Satisfactory saves (`.sav`) and single blueprints (`.sbp`) from the Xbox cloud
+and puts them on your phone. It is read-only, so it can't upload or change anything. To upload, use the Windows app.
 See `android/README.md`.
 
 ## Windows says "protected your PC"

@@ -10,6 +10,7 @@ from pathlib import Path
 
 import httpx
 
+from satisfactorysaves.blueprints import find_blueprints
 from satisfactorysaves.savelib import find_saves
 
 
@@ -50,7 +51,9 @@ class PatientTransport(httpx.BaseTransport):
 
 
 def fetch_satisfactory_saves(data_dir, export_dir, on_code, on_status):
-    """Sign in (or reuse the saved sign-in), download the saves, return them newest first.
+    """Sign in (or reuse the saved sign-in) and download everything.
+
+    Returns (saves newest first, blueprints, blueprint problem text).
 
     Runs in a background thread. on_code(prompt) is called when the person has to enter
     a code at microsoft.com/link; on_status(text) is called with progress messages.
@@ -88,10 +91,11 @@ def fetch_satisfactory_saves(data_dir, export_dir, on_code, on_status):
             reconstruct_from_raw(result.output_dir)
 
     saves = find_saves(export_dir)
-    if not saves:
+    blueprints, problem = find_blueprints(export_dir)
+    if not saves and not blueprints:
         raise NoSavesError("No synced Satisfactory saves were found. On your Xbox, save the game, "
                            "return to Home and wait a minute, then try again.")
-    return saves
+    return saves, blueprints, problem
 
 
 def sign_out(data_dir):

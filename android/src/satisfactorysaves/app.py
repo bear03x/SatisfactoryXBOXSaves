@@ -2,7 +2,7 @@
 
 Signs in to Xbox, downloads your Satisfactory cloud saves, lets you pick one and
 saves it as a .sav file in your phone's Downloads folder, ready to upload to
-Satisfactory save readers. Read-only: nothing is changed in your Xbox account.
+Satisfactory save readers. Single blueprints can be saved as .sbp files. Read-only: nothing is changed in your Xbox account.
 """
 import asyncio
 import traceback
@@ -11,7 +11,7 @@ import toga
 from toga.style import Pack
 from toga.style.pack import CENTER, COLUMN, ROW
 
-from satisfactorysaves import android_io, savelib, xbox
+from satisfactorysaves import android_io, blueprints, savelib, xbox
 
 # FICSIT orange and dark grey, like the game's own menus.
 ORANGE = "#F99D1C"
@@ -39,16 +39,18 @@ def button(text, on_press, **style):
 class SatisfactorySaves(toga.App):
     def startup(self):
         self.saves = {}
+        self.blueprints = []
+        self.world_bps = {}
         self.busy = False
         self.code = ""
 
         title = label("Satisfactory saves", wrap_at=None, font_size=24, font_weight="bold",
                       color=ORANGE, margin_bottom=6)
-        intro = label("Gets your Satisfactory saves from Xbox cloud storage and saves them as "
-                      ".sav files for Satisfactory save readers. First save in the game on your "
+        intro = label("Downloads your Satisfactory saves (.sav) and blueprints (.sbp) from Xbox "
+                      "cloud storage. First save in the game on your "
                       "Xbox, go back to the Home screen and wait a minute so it syncs.",
                       margin_bottom=12)
-        self.get_btn = button("Get my saves from Xbox", self.get_saves, margin_bottom=8)
+        self.get_btn = button("Get my files from Xbox", self.get_saves, margin_bottom=8)
 
         # Shown only while you need to enter the sign-in code.
         self.code_slot = toga.Box(style=Pack(direction=COLUMN))
@@ -79,6 +81,25 @@ class SatisfactorySaves(toga.App):
             self.picker, self.picked_info, self.save_btn,
         ])
 
+        # Saves and Blueprints are two pages; only one is on screen at a time.
+        self.world_picker = toga.Selection(items=[], on_change=self.world_picked,
+                                           style=Pack(margin_bottom=8, background_color=PANEL))
+        self.bp_picker = toga.Selection(items=[], on_change=self.bp_picked,
+                                        style=Pack(margin_bottom=4, background_color=PANEL))
+        self.bp_info = label("", color=MUTED, font_size=13, margin_bottom=8)
+        self.bp_btn = button("Save blueprint to Downloads", self.save_blueprint, margin_bottom=8)
+        self.bp_btn.enabled = False
+        self.bp_box = toga.Box(style=Pack(direction=COLUMN), children=[
+            label("Choose a world:", margin_bottom=4), self.world_picker,
+            label("Choose a blueprint:", margin_bottom=4), self.bp_picker,
+            self.bp_info, self.bp_btn,
+        ])
+        self.save_tab = button("Saves", self.show_save_page, flex=1, margin_right=6)
+        self.bp_tab = button("Blueprints", self.show_bp_page, flex=1)
+        self.tab_row = toga.Box(style=Pack(direction=ROW, margin_bottom=10),
+                                children=[self.save_tab, self.bp_tab])
+        self.tab_slot = toga.Box(style=Pack(direction=COLUMN))
+
         sign_out = button("Sign out of Xbox on this phone", self.sign_out, margin_bottom=12)
         self.log = toga.MultilineTextInput(readonly=True, value="",
                                            style=Pack(height=170, margin_bottom=8,
@@ -89,7 +110,7 @@ class SatisfactorySaves(toga.App):
 
         main = toga.Box(style=Pack(direction=COLUMN, margin=16, background_color=BG), children=[
             title, intro, self.get_btn, self.code_slot, self.indicator, self.status,
-            self.picker_slot, sign_out, label("Details:", color=MUTED, margin_bottom=4),
+            self.tab_slot, self.picker_slot, sign_out, label("Details:", color=MUTED, margin_bottom=4),
             self.log, footer,
         ])
         self.main_window = toga.MainWindow(title=self.formal_name)
@@ -103,6 +124,7 @@ class SatisfactorySaves(toga.App):
         self.busy = busy
         self.get_btn.enabled = not busy
         self.save_btn.enabled = (not busy) and bool(self.saves)
+        self.bp_btn.enabled = (not busy) and bool(self.world_bps)
         if busy:
             self.indicator.start()
         else:
@@ -147,17 +169,21 @@ class SatisfactorySaves(toga.App):
             return
         self.log.value = ""
         self.saves = {}
+        self.blueprints = []
+        self.world_bps = {}
         self.picker.items = []
-        if self.picker_box in self.picker_slot.children:
-            self.picker_slot.remove(self.picker_box)
+        self.world_picker.items = []
+        self.bp_picker.items = []
+        self.picker_slot.clear()
+        self.tab_slot.clear()
         self.set_busy(True, "Signing in to Xbox...")
         try:
             data_dir = self.paths.data
             data_dir.mkdir(parents=True, exist_ok=True)
-            saves = await asyncio.to_thread(
+            saves, bps, problem = await asyncio.to_thread(
                 xbox.fetch_satisfactory_saves, data_dir, self.paths.cache / "export",
                 self._code_from_thread, self._status_from_thread)
-            self.show_saves(saves)
+            self.show_results(saves, bps, problem)
         except xbox.NoSavesError as e:
             self.say(str(e))
         except Exception as e:  # network, sign-in or Xbox problems
@@ -166,6 +192,99 @@ class SatisfactorySaves(toga.App):
             self.append_log(traceback.format_exc()[-1500:])
         finally:
             self.hide_code()
+            self.set_busy(False)
+
+    def show_results(self, saves, bps, problem):
+        if saves:
+            self.show_saves(saves)
+            self.mark_tab(self.save_tab)
+        self.load_blueprints(bps)
+        self.tab_slot.add(self.tab_row)
+        if not saves:
+            self.show_bp_page(None)
+        self.say("Found %d saves and %d blueprints." % (len(saves), len(bps)))
+        if problem:
+            self.append_log("Blueprints could not be read: " + problem)
+
+    def load_blueprints(self, bps):
+        self.blueprints = bps
+        worlds = []
+        for b in bps:
+            if b["world"] not in worlds:
+                worlds.append(b["world"])
+        self.world_picker.items = worlds
+        if worlds:
+            self.world_picker.value = worlds[0]
+            self.world_picked(self.world_picker)
+
+    def world_picked(self, widget, **kwargs):
+        self.world_bps = {}
+        for b in self.blueprints:
+            if b["world"] != self.world_picker.value:
+                continue
+            text = b["name"] if len(b["name"]) <= 30 else b["name"][:29] + "\u2026"
+            n, key = 2, text
+            while key in self.world_bps:
+                key, n = "%s (%d)" % (text, n), n + 1
+            self.world_bps[key] = b
+        self.bp_picker.items = list(self.world_bps)
+        if self.world_bps:
+            self.bp_picker.value = next(iter(self.world_bps))
+        self.bp_picked(self.bp_picker)
+        self.bp_btn.enabled = (not self.busy) and bool(self.world_bps)
+
+    def bp_picked(self, widget, **kwargs):
+        b = self.world_bps.get(self.bp_picker.value) if self.bp_picker.value else None
+        text = "%s\n%s" % (b["name"], " ".join(b["desc"].split())[:200] or "No description") if b else ""
+        self.bp_info.text = savelib.wrap(text, LINE) if b else ""
+
+    def mark_tab(self, tab):
+        """Orange for the page you are on, grey for the other one."""
+        for t in (self.save_tab, self.bp_tab):
+            t.style.background_color = ORANGE if t is tab else PANEL
+            t.style.color = BG if t is tab else TEXT
+
+    def show_page(self, box):
+        self.mark_tab(self.save_tab if box is self.picker_box else self.bp_tab)
+        if box not in self.picker_slot.children:
+            self.picker_slot.clear()
+            self.picker_slot.add(box)
+
+    async def show_save_page(self, widget):
+        if self.saves:
+            self.show_page(self.picker_box)
+        else:
+            self.mark_tab(self.save_tab)
+            self.picker_slot.clear()
+            self.say("No saves were found.")
+
+    def show_bp_page(self, widget):
+        if self.blueprints:
+            self.show_page(self.bp_box)
+        else:
+            self.mark_tab(self.bp_tab)
+            self.picker_slot.clear()
+            self.say("No blueprints were found. Make one in the game, then try again.")
+
+    async def save_blueprint(self, widget):
+        bp = self.world_bps.get(self.bp_picker.value)
+        if not bp or self.busy:
+            return
+        self.set_busy(True, "Saving...")
+        try:
+            folder = self.paths.cache / "blueprint"
+            folder.mkdir(parents=True, exist_ok=True)
+            for name, data in blueprints.files(bp):
+                (folder / name).write_bytes(data)
+                await asyncio.to_thread(android_io.save_to_downloads, folder / name, name,
+                                        "Satisfactory/Blueprints")
+                (folder / name).unlink()
+            self.say("Saved %s (.sbp and .sbpcfg) in Downloads/Satisfactory/Blueprints." % bp["name"])
+        except Exception as e:
+            self.say("Could not save the blueprint. See the details below.")
+            self.append_log("%s: %s" % (type(e).__name__, e))
+            self.append_log(traceback.format_exc()[-1500:])
+        finally:
             self.set_busy(False)
 
     def show_saves(self, saves):
@@ -182,7 +301,6 @@ class SatisfactorySaves(toga.App):
         self.picker.items = labels
         self.picker.value = labels[0]
         self.picked(self.picker)
-        self.say("Found %d saves. The newest is selected." % len(labels))
 
     async def save_selected(self, widget):
         save = self.saves.get(self.picker.value)

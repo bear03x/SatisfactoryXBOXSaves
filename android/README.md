@@ -1,7 +1,7 @@
 # Satisfactory Saves for Android
 
 The download-only phone app that goes with the Satisfactory Xbox Save Manager for Windows. It signs in to Xbox, downloads
-your Satisfactory cloud saves, and saves the one you pick as a `.sav` file in your phone's
+your Satisfactory cloud saves and blueprints. It saves the save you pick as a `.sav` file in your phone's
 **Downloads/Satisfactory** folder, ready to upload to Satisfactory save readers.
 
 It is read-only: it can't upload saves or change anything in your Xbox cloud. To upload, use the Windows app.
@@ -9,15 +9,20 @@ It is read-only: it can't upload saves or change anything in your Xbox cloud. To
 ## Use it
 
 1. On your Xbox, save in Satisfactory, go back to the Home screen and wait a minute.
-2. Open the app and tap **Get my saves from Xbox**.
+2. Open the app and tap **Get my files from Xbox**.
 3. The first time, tap **Open microsoft.com/link**, enter the code shown, and sign in with the account you play on. The sign-in is remembered, so next time no code is needed.
-4. Choose a save and tap **Save to Downloads**, then upload that file to a save reader.
+4. **Saves:** choose one and tap **Save to Downloads**, then upload that file to a save reader.
+5. **Blueprints:** tap **Blueprints**, choose a world and a blueprint, then tap **Save blueprint to Downloads**.
+   You get a `.sbp` and a `.sbpcfg` in **Downloads/Satisfactory/Blueprints**. Keep the two together.
 
 ## Installing the APK
 
 Download `SatisfactorySaves.apk` from the Releases page on your phone and open it. Android will
 ask you to allow installs from your browser or Files app, and Play Protect may show a warning,
 because the app is not from the Play Store.
+
+Updating from an older version: if Android says the app was not installed, uninstall the old
+version first, then install the new one. You will need to sign in again.
 
 ## How it is built
 

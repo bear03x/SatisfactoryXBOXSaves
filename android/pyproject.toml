@@ -1,7 +1,7 @@
 [tool.briefcase]
 project_name = "satisfactory-saves"
 bundle = "io.github.bear03x"
-version = "0.1.0"
+version = "0.2.0"
 url = "https://github.com/bear03x/SatisfactoryXBOXSaves"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -12,9 +12,10 @@ authors = [
 [tool.briefcase.app.satisfactorysaves]
 formal_name = "Satisfactory Saves"
 icon = "icons/satisfactory"
-description = "Export your Satisfactory Xbox cloud saves as .sav files"
+description = "Download your Satisfactory Xbox cloud saves and blueprints"
 long_description = """Gets your Satisfactory saves from Xbox cloud storage and saves them as
-.sav files that Satisfactory save readers can open. Read-only."""
+.sav files that Satisfactory save readers can open, and single blueprints
+as .sbp files. Read-only."""
 sources = [
     "src/satisfactorysaves",
     "src/xbox_save_harvest",
