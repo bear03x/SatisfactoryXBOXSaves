@@ -52,3 +52,19 @@ def open_url(url):
     intent_class = jclass("android.content.Intent")
     uri = jclass("android.net.Uri").parse(url)
     _activity().startActivity(intent_class(intent_class.ACTION_VIEW, uri))
+
+
+def open_downloads_folder(subfolder):
+    """Show Downloads/<subfolder> in the phone's files app, or just Downloads if it can't."""
+    from java import jclass
+
+    intent_class = jclass("android.content.Intent")
+    uri = jclass("android.net.Uri").parse(
+        "content://com.android.externalstorage.documents/document/primary%3ADownload%2F"
+        + subfolder.replace("/", "%2F"))
+    intent = intent_class(intent_class.ACTION_VIEW)
+    intent.setDataAndType(uri, "vnd.android.document/directory")
+    try:
+        _activity().startActivity(intent)
+    except Exception:  # no app on this phone opens a single folder
+        _activity().startActivity(intent_class("android.intent.action.VIEW_DOWNLOADS"))

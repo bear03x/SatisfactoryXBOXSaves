@@ -15,6 +15,8 @@ It is read-only: it can't upload saves or change anything in your Xbox cloud. To
 5. **Blueprints:** tap **Blueprints**, choose a world and a blueprint, then tap **Save blueprint to Downloads**.
    You get a `.sbp` and a `.sbpcfg` in **Downloads/Satisfactory/Blueprints**. Keep the two together.
 
+**Open saves folder** and **Open blueprints folder** take you to your downloaded files.
+
 ## Installing the APK
 
 Download `SatisfactorySaves.apk` from the Releases page on your phone and open it. Android will

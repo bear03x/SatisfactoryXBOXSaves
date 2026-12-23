@@ -68,6 +68,7 @@ class SatisfactorySaves(toga.App):
         ])
 
         self.indicator = toga.ActivityIndicator(style=Pack(margin_bottom=4))
+        self.indicator_slot = toga.Box(style=Pack(direction=COLUMN))
         self.status = label("Ready.", margin_bottom=12)
 
         self.picker = toga.Selection(items=[], on_change=self.picked,
@@ -79,6 +80,7 @@ class SatisfactorySaves(toga.App):
         self.picker_box = toga.Box(style=Pack(direction=COLUMN), children=[
             label("Choose a save:", margin_bottom=4),
             self.picker, self.picked_info, self.save_btn,
+            button("Open saves folder", self.open_save_folder, margin_bottom=8),
         ])
 
         # Saves and Blueprints are two pages; only one is on screen at a time.
@@ -93,6 +95,7 @@ class SatisfactorySaves(toga.App):
             label("Choose a world:", margin_bottom=4), self.world_picker,
             label("Choose a blueprint:", margin_bottom=4), self.bp_picker,
             self.bp_info, self.bp_btn,
+            button("Open blueprints folder", self.open_bp_folder, margin_bottom=8),
         ])
         self.save_tab = button("Saves", self.show_save_page, flex=1, margin_right=6)
         self.bp_tab = button("Blueprints", self.show_bp_page, flex=1)
@@ -109,7 +112,7 @@ class SatisfactorySaves(toga.App):
                        "or Microsoft.", wrap_at=SMALL_LINE, font_size=11, color=MUTED)
 
         main = toga.Box(style=Pack(direction=COLUMN, margin=16, background_color=BG), children=[
-            title, intro, self.get_btn, self.code_slot, self.indicator, self.status,
+            title, intro, self.get_btn, self.code_slot, self.indicator_slot, self.status,
             self.tab_slot, self.picker_slot, sign_out, label("Details:", color=MUTED, margin_bottom=4),
             self.log, footer,
         ])
@@ -126,9 +129,12 @@ class SatisfactorySaves(toga.App):
         self.save_btn.enabled = (not busy) and bool(self.saves)
         self.bp_btn.enabled = (not busy) and bool(self.world_bps)
         if busy:
+            if self.indicator not in self.indicator_slot.children:
+                self.indicator_slot.add(self.indicator)
             self.indicator.start()
         else:
             self.indicator.stop()
+            self.indicator_slot.clear()
         if text is not None:
             self.say(text)
 
@@ -317,6 +323,20 @@ class SatisfactorySaves(toga.App):
             self.append_log(traceback.format_exc()[-1500:])
         finally:
             self.set_busy(False)
+
+    def open_folder(self, folder):
+        try:
+            android_io.open_downloads_folder(folder)
+        except Exception as e:
+            self.say("Couldn't open the folder. In your phone's files app, look in "
+                     "Downloads/%s." % folder)
+            self.append_log("%s: %s" % (type(e).__name__, e))
+
+    async def open_save_folder(self, widget):
+        self.open_folder("Satisfactory")
+
+    async def open_bp_folder(self, widget):
+        self.open_folder("Satisfactory/Blueprints")
 
     async def open_link(self, widget):
         android_io.open_url(LINK_URL)
