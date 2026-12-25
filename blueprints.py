@@ -9,8 +9,9 @@ copied through byte for byte.
 """
 import re
 import struct
+import zipfile
 import zlib
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 CHUNK = b"\xc1\x83\x2a\x9e"
 LIST_TYPE = "ArrayProperty|StructProperty|FGBlueprintSaveData|/Script/FactoryGame"
@@ -18,6 +19,7 @@ ICON_PATH, ICON_NAME = "/Game/FactoryGame/-Shared/Blueprint/IconLibrary", "IconL
 DEFAULT_ICON = 782
 DEFAULT_COLOUR = bytes.fromhex("E02EDB3D6F49DE3E70EF0E3F0000803F")
 KEEP = ("Category", "SubCategory", "Priority")
+MAX_FILE, MAX_ZIP = 64 << 20, 512 << 20  # far above any real blueprint, so a broken zip can't fill the memory
 
 
 class Reader:
@@ -260,17 +262,104 @@ def read_cfg(b):
     return cfg
 
 
-def load_sbp(path):
-    """A .sbp file, plus the .sbpcfg beside it if there is one, ready for add()."""
-    path = Path(path)
-    b = path.read_bytes()
+def build(name, sbp, cfg):
+    """A blueprint ready for add(), from the bytes of a .sbp and its .sbpcfg (None if it has none)."""
     bp = {"desc": "", "icon": DEFAULT_ICON, "colour": DEFAULT_COLOUR, "lib_path": ICON_PATH, "lib_name": ICON_NAME}
-    dim, cfg = read_sbp(b), path.with_suffix(".sbpcfg")
-    has_cfg = cfg.is_file()
-    if has_cfg:
-        bp.update(read_cfg(cfg.read_bytes()))
-    bp.update(name=path.stem, sbp=b, dim=dim, has_cfg=has_cfg)
+    dim = read_sbp(sbp)
+    if cfg is not None:
+        bp.update(read_cfg(cfg))
+    bp.update(name=name, sbp=sbp, dim=dim, has_cfg=cfg is not None)
     return bp
+
+
+def load_sbp(path):
+    """A .sbp file, plus the .sbpcfg beside it if there is one."""
+    path = Path(path)
+    cfg = path.with_suffix(".sbpcfg")
+    return build(path.stem, path.read_bytes(), cfg.read_bytes() if cfg.is_file() else None)
+
+
+def zip_name(info):
+    """The path of a file inside a zip. Some tools store UTF-8 names without saying so."""
+    name = info.filename
+    if not info.flag_bits & 0x800:
+        try:
+            name = name.encode("cp437").decode("utf-8")
+        except UnicodeError:
+            pass
+    return PurePosixPath(name.replace("\\", "/"))
+
+
+def load_zip(path):
+    """Every blueprint in a zip, in any folder. Returns (blueprints, reasons some were skipped).
+    The files are read in memory and never unpacked to the disk."""
+    path, bps, skipped, total = Path(path), [], [], 0
+    try:
+        z = zipfile.ZipFile(path)
+    except zipfile.BadZipFile:
+        raise ValueError("“%s” is damaged or is not a real .zip file." % path.name) from None
+    with z:
+        files = {}
+        for info in z.infolist():
+            p = zip_name(info)
+            if not info.is_dir() and "__MACOSX" not in p.parts and not p.name.startswith("._"):
+                files[str(p).lower()] = (p, info)
+
+        def read(info):
+            nonlocal total
+            if info.flag_bits & 1:
+                raise ValueError("It is password protected.")
+            total += info.file_size
+            if info.file_size > MAX_FILE or total > MAX_ZIP:
+                raise ValueError("It is too large.")
+            try:
+                return z.read(info)
+            except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, RuntimeError, OSError):
+                raise ValueError("It could not be unpacked.") from None
+
+        for p, info in files.values():
+            kind = p.suffix.lower()
+            if kind == ".zip":
+                skipped.append("%s: Unzip this one first, then choose it on its own." % p.name)
+            if kind != ".sbp":
+                continue
+            cfg = files.get(str(p.with_suffix(".sbpcfg")).lower())
+            try:
+                bps.append(build(p.stem, read(info), read(cfg[1]) if cfg else None))
+            except ValueError as e:
+                skipped.append("%s: %s" % (p.name, e))
+    return bps, skipped
+
+
+def load_files(paths):
+    """Blueprints from any mix of .sbp and .zip files. Returns (blueprints, reasons some were skipped)."""
+    found, skipped = [], []
+    for path in map(Path, paths):
+        if path.suffix.lower() == ".zip":
+            bps, why = load_zip(path)
+            found += bps
+            skipped += why
+        else:
+            found.append(load_sbp(path))
+    if not found:
+        raise ValueError("No blueprints could be used.\n\n" + "\n".join(skipped[:8]) if skipped else
+                         "There are no .sbp blueprint files in that zip.")
+    # Two folders in a zip can hold the same name. Without a new name, the last would replace the others.
+    out, used = [], {}
+    names = {b["name"].lower() for b in found}
+    for b in found:
+        same = used.setdefault(b["name"].lower(), [])
+        if any(b["sbp"] == s["sbp"] for s in same):
+            continue
+        same.append(b)
+        if len(same) > 1:
+            n = len(same)
+            while ("%s (%d)" % (b["name"], n)).lower() in names:
+                n += 1
+            b = dict(b, name="%s (%d)" % (b["name"], n))
+            names.add(b["name"].lower())
+        out.append(b)
+    return out, skipped
 
 
 def safe_name(name, fallback):

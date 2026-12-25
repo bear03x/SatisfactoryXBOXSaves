@@ -32,7 +32,7 @@ TEXT, MUTED, DISABLED = "#ECE9E4", "#A9AFB5", "#4A4F55"
 HOME = [
     ("h", "What this app does"),
     ("p", "Download: copies saves and blueprints from the Xbox cloud to this PC. It changes nothing on your Xbox."),
-    ("p", "Upload (experimental): replaces a cloud save with a file from this PC, or adds a blueprint to one of your worlds."),
+    ("p", "Upload (experimental): replaces a cloud save with a file from this PC, or adds blueprints to one of your worlds."),
     ("h", "Before you start"),
     ("p", "1.  Install the Xbox app on this PC and sign in with the account you play on."),
     ("p", "2.  Press Read my Xbox cloud, at the top right."),
@@ -371,12 +371,13 @@ class App(tk.Tk):
 
         row = ttk.Frame(bps)
         row.pack(fill="x")
-        ttk.Label(row, text="1. Choose the blueprint", style="Head.TLabel").pack(side="left")
+        ttk.Label(row, text="1. Choose the blueprints", style="Head.TLabel").pack(side="left")
         self.bp_bk_btn = ttk.Button(row, text="Restore Backup", style="Quiet.TButton", command=self.restore_blueprints)
         self.bp_bk_btn.pack(side="right")
-        self.sbp_btn = ttk.Button(row, text="Choose a .sbp…", command=self.choose_sbp)
+        self.sbp_btn = ttk.Button(row, text="Choose .sbp or .zip…", command=self.choose_sbp)
         self.sbp_btn.pack(side="right", padx=10)
-        wrapped(bps, text="Keep the .sbpcfg file in the same folder as the .sbp, with the same name.",
+        wrapped(bps, text="Pick .sbp files, or a .zip to add every blueprint inside it. Keep each .sbpcfg file in the same "
+                           "folder as its .sbp, with the same name.",
                 style="Small.TLabel").pack(fill="x", pady=(6, 8))
         low = ttk.Frame(bps)
         low.pack(side="bottom", fill="x", pady=(12, 0))
@@ -666,10 +667,19 @@ class App(tk.Tk):
     # ---------- upload: blueprints ----------
 
     def choose_sbp(self):
-        paths = filedialog.askopenfilenames(title="Choose the blueprint", parent=self,
-                                            filetypes=[("Satisfactory blueprint", "*.sbp")])
+        paths = filedialog.askopenfilenames(title="Choose the blueprints, or a zip of them", parent=self,
+                                            filetypes=[("Blueprints and zip files", ("*.sbp", "*.zip"))])
         if paths:
-            self.run("Checking the file…", lambda say: [bplib.load_sbp(p) for p in paths], self.set_sbps)
+            self.run("Checking the file…", lambda say: bplib.load_files(paths), self.loaded_sbps)
+
+    def loaded_sbps(self, result):
+        bps, skipped = result
+        self.set_sbps(bps)
+        self.status.config(text="%d blueprint%s ready to add." % (len(bps), "" if len(bps) == 1 else "s"))
+        if skipped:
+            more = "\n\nand %d more" % (len(skipped) - 8) if len(skipped) > 8 else ""
+            self.ask("Some files were skipped", "%d blueprint%s ready to add. These were left out:\n\n%s%s" % (
+                len(bps), " is" if len(bps) == 1 else "s are", "\n".join(skipped[:8]), more), "OK", None)
 
     def set_sbps(self, bps):
         self.sbps = bps
@@ -687,11 +697,12 @@ class App(tk.Tk):
         cloud, world = self.cloud, self.worlds[self.world.current()]
         bps = [dict(self.sbps[0], name=self.bp_name.get().strip())] if len(self.sbps) == 1 else self.sbps
         lines = "World:  %s\n" % world
-        for b in bps[:8]:
-            old = bplib.find(cloud["blueprints"], world, b["name"])
-            lines += "\nBlueprint:  %s  %s" % (b["name"], "(replaces the existing one)" if old else "(new)")
+        there = {b["name"] for b in self.bps if b["world"] == world}
+        for b in sorted(bps, key=lambda b: b["name"] not in there)[:8]:  # replacements first, so they are seen
+            lines += "\nBlueprint:  %s  %s" % (b["name"], "(replaces the existing one)" if b["name"] in there else "(new)")
         if len(bps) > 8:
-            lines += "\nand %d more" % (len(bps) - 8)
+            replaced = sum(b["name"] in there for b in bps)
+            lines += "\nand %d more\n\nIn total:  %d new, %d replaced" % (len(bps) - 8, len(bps) - replaced, replaced)
         if not self.confirm("Add blueprint to your Xbox?" if len(bps) == 1 else "Add blueprints to your Xbox?", lines, "Add"):
             return
 

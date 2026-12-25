@@ -5,7 +5,8 @@ This Windows app shows your cloud saves with their real names, and has three tab
 
 - **Home:** what the app does and how to get started.
 - **Download:** copies saves (`.sav`) and single blueprints (`.sbp` and `.sbpcfg`) to your PC. Changes nothing.
-- **Upload (experimental):** replaces a cloud save with a `.sav`, or adds a `.sbp` to one of your worlds.
+- **Upload (experimental):** replaces a cloud save with a `.sav`, or adds blueprints to one of your worlds. Pick `.sbp`
+  files, or a `.zip` to add every blueprint inside it.
 
 > **Uploading is at your own risk.** It can corrupt or lose saves, and it likely breaks the Microsoft Services
 > Agreement, so Microsoft could limit or close your account. The app asks you to agree to this first.
