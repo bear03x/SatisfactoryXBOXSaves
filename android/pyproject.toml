@@ -1,7 +1,7 @@
 [tool.briefcase]
 project_name = "satisfactory-saves"
 bundle = "io.github.bear03x"
-version = "2.1.1"
+version = "2.1.2"
 url = "https://github.com/bear03x/SatisfactoryXBOXSaves"
 license = "MIT"
 license-files = ["LICENSE"]
