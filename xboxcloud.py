@@ -115,6 +115,8 @@ def launch(request, output):
 SIGNED_OUT = ("No Xbox app account", "0x89245101", "0x89245102", "0x89245104", "0x89245106")
 FRIENDLY = (
     ("ACCOUNT_CHANGED", "The Xbox app is now signed in to a different account. Press Refresh first. Nothing was changed."),
+    ("0x800700C1", "Windows couldn't load the Xbox app's sign-in. This can happen on ARM PCs, and on Macs running Windows. Update "
+                   "Windows and the Xbox app, then try again. If it still fails, use a PC with an Intel or AMD processor."),
     ("Satisfactory not found", "This Xbox account hasn't played Satisfactory. Press Change user if it's the wrong account."),
     ("AcquireLock", "Xbox says these saves are in use. Fully close Satisfactory on the Xbox, wait a minute, then try again."),
     ("The cloud copy changed", "The cloud copy changed after it was backed up, so nothing was uploaded. Close the game, press "
