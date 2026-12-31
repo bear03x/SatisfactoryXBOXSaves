@@ -17,7 +17,7 @@ This Windows app shows your cloud saves with their real names, and has three tab
 2. Download `SatisfactoryXboxSaves.exe` from the [latest release](../../releases/latest) and open it.
 3. Press **Read my Xbox cloud**, then pick a tab.
 
-Windows 10 or 11 only. The app uses whichever account the Xbox app is signed in to. Press **Change user**
+Windows 10 or 11 only. ARM PCs, and Macs running Windows 11 in Parallels, work from version 2.2. The app uses whichever account the Xbox app is signed in to. Press **Change user**
 to see how to switch.
 
 ## Best way to put an edited save on your Xbox
