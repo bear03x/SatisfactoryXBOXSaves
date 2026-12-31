@@ -13,7 +13,7 @@ BROKER = r'''# Satisfactory Xbox cloud broker. Copyright (C) 2026 bear03x. GNU G
 #   scan     : list every save with the start of its file, and fetch the blueprint file (read-only)
 #   download : fetch the named containers to files (read-only)
 #   upload   : replace ONE container, only if the cloud still holds the copy that was backed up
-param([Parameter(Mandatory=$true)][string]$Request)
+param([Parameter(Mandatory=$true)][string]$Request, [switch]$Emulated)
 
 $ErrorActionPreference = 'Stop'
 $rq = [IO.File]::ReadAllText($Request, [Text.Encoding]::UTF8) | ConvertFrom-Json
@@ -24,6 +24,15 @@ function Save-Result {
   $tmp = $Output + '.part'
   [IO.File]::WriteAllText($tmp, ($script:result | ConvertTo-Json -Depth 20), (New-Object Text.UTF8Encoding $false))
   [IO.File]::Move($tmp, $Output)   # the app never sees a half-written file
+}
+# On ARM Windows (such as Parallels on a Mac), PowerShell starts as an ARM program, which can't load the
+# Xbox app's Intel (x64) files. This runs the same request again in an x64 PowerShell. True if it answered.
+function Invoke-Emulated {
+  $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+  $a = '/d /s /c "start "" /b /wait /machine amd64 "' + $ps + '" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
+    $PSCommandPath + '" -Request "' + $Request + '" -Emulated"'
+  try { Start-Process (Join-Path $env:SystemRoot 'System32\cmd.exe') $a -WindowStyle Hidden -Wait } catch {}
+  return [IO.File]::Exists($Output)
 }
 function Say([string]$text) { try { [IO.File]::WriteAllText([string]$rq.progress, $text) } catch {} }
 function Enc([string]$n) { return [Uri]::EscapeDataString($n).Replace('%2C',',').Replace('%2c',',').Replace('%2E','.').Replace('%5F','_').Replace('%2D','-') }
@@ -286,6 +295,8 @@ try {
 }
 catch {
   $d = $_.Exception; while ($d.InnerException) { $d = $d.InnerException }
+  # 0x800700C1: wrong kind of program. Only while signing in, before anything has been read or changed.
+  if (-not $Emulated -and $result.stage -eq 'signin' -and $d.HResult -eq -2147024703 -and (Invoke-Emulated)) { return }
   $m = [regex]::Replace([string]$d.Message, 'https?://\S+|eyJ[A-Za-z0-9_.-]+|[A-Za-z0-9_+/=-]{48,}', '[redacted]')
   $result.error = $m.Substring(0, [Math]::Min(300, $m.Length))
   $result.error_type = $d.GetType().FullName
