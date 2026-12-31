@@ -27,8 +27,10 @@ function Save-Result {
 }
 # ARM Windows (such as Parallels on a Mac) runs both ARM and Intel (x64) programs, but an Intel PowerShell can't
 # load an ARM Xbox app's files, or the other way round. This runs the same request again as the other kind.
-# True if it answered. On an Intel or AMD PC there is no other kind, so nothing happens.
+# True if it answered. An Intel or AMD PC has no other kind, so nothing happens there.
 function Invoke-OtherKind {
+  $pc = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment').PROCESSOR_ARCHITECTURE
+  if ($pc -ne 'ARM64') { return $false }
   if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { $kind = 'amd64' } else { $kind = 'arm64' }
   $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
   $a = '/d /s /c "start "" /b /wait /machine ' + $kind + ' "' + $ps + '" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' +
